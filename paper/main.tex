@@ -3,7 +3,7 @@
 % ICASSP review is SINGLE-BLIND: the author list MUST appear on the PDF and
 % match the online form (order included).
 \documentclass{article}
-\usepackage{spconf,amsmath,amssymb,graphicx,booktabs,multirow}
+\usepackage{spconf,amsmath,amssymb,graphicx,booktabs,multirow,url}
 \usepackage{tikz,pgfplots}
 \pgfplotsset{compat=1.16}
 \usetikzlibrary{positioning,arrows.meta,shapes.geometric}
@@ -21,6 +21,8 @@
 % TODO(author): fill in real name(s) and affiliation before submission —
 % ICASSP does not perform blind review. Use \twoauthors{...}{...}{...}{...}
 % for two affiliations.
+% TODO(author): the GitHub repo is PRIVATE until submission -- flip it to
+% public before uploading the PDF, or the URL in Sec. 3 will 404.
 \name{TODO: Author Name(s)\thanks{TODO: funding acknowledgement, if any.}}
 \address{TODO: Affiliation, City, Country}
 
@@ -227,7 +229,8 @@ seed- and budget-averaged; the finest-grained per-configuration
 analyses agree in direction throughout). All circuits are simulated
 exactly (PennyLane 0.38, \texttt{default.qubit} statevector, PyTorch
 autograd, 24-core CPU); subsampling seeds are $0$--$4$ and shared
-across all methods. Code and configurations will be released.
+across all methods. Code, configurations, and all summary results
+are at \url{https://github.com/ChiShengChen/cqfm-icassp2027}.
 
 \begin{table}[t]
 \centering
