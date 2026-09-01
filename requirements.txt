@@ -1,0 +1,14 @@
+# Versions used for the results in the paper (Python 3.9, CPU-only).
+numpy==1.26.4
+scipy==1.7.3
+scikit-learn==1.5.2
+pandas==2.3.0
+matplotlib==3.9.4
+mne==1.8.0                # CSP spatial filters
+torch==2.7.1              # autograd for both CQFM and the classical baselines
+pennylane==0.38.0         # CQFM circuit simulation (default.qubit statevector)
+
+# Only needed for the QuDDPM baseline (external/QuantGenMdl):
+tensorcircuit==0.12.0
+POT==0.9.7.post1
+opt_einsum==3.4.0

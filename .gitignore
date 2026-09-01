@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+
+# large per-configuration sample archives (146 MB); regenerate with run_e2e3_v2.py
+results/**/*.npz
+!results/e2e3_v2/gen_s9_n25_seed0.npz
+results/*.npy
+
+# dataset -- not redistributable, see README
+data/
+
+# third-party clone, see setup_external.sh
+external/
+
+# LaTeX build products
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.out
+paper/*.synctex.gz

@@ -1,0 +1,404 @@
+% ICASSP 2027 submission. spconf.sty = official IEEE SPS version (byte-identical
+% across recent ICASSP kits; re-verify against the 2027 kit once it is posted).
+% ICASSP review is SINGLE-BLIND: the author list MUST appear on the PDF and
+% match the online form (order included).
+\documentclass{article}
+\usepackage{spconf,amsmath,amssymb,graphicx,booktabs,multirow}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+% Okabe–Ito (CVD-safe) series colors, consistent across all figures
+\definecolor{ccqfm}{HTML}{0072B2}
+\definecolor{cprior}{HTML}{009E73}
+\definecolor{chaar}{HTML}{E69F00}
+\definecolor{cquddpm}{HTML}{D55E00}
+
+\def\x{{\mathbf x}}
+\def\L{{\cal L}}
+
+\title{Conditional Quantum Flow Matching for Data-Scarce Physiological Signal Augmentation}
+
+% TODO(author): fill in real name(s) and affiliation before submission —
+% ICASSP does not perform blind review. Use \twoauthors{...}{...}{...}{...}
+% for two affiliations.
+\name{TODO: Author Name(s)\thanks{TODO: funding acknowledgement, if any.}}
+\address{TODO: Affiliation, City, Country}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Generative augmentation is a standard remedy for label scarcity in
+physiological signal classification. Existing quantum generative
+models for classical signals, such as quantum GANs and quantum
+denoising diffusion, start their transport from uninformative noise
+and therefore ignore class structure that is already available. We
+propose Conditional Quantum Flow Matching (CQFM), a conditional
+quantum generative model in which a single variational circuit with
+measured ancillas, conditioned on both flow time and class label,
+transports a compact class-conditional prior toward the target-class
+distribution. This uses the ability of quantum flow matching (QFM) to
+interpolate between two \emph{arbitrary} density matrices. Training
+combines a differentiable branch-averaged fidelity loss for the
+measurement layers with optimal-transport pairing of interpolants,
+and the real-amplitude circuit is designed together with a
+nonnegative spectral-magnitude embedding, so that generated states
+can be read out from computational-basis samples without tomography.
+To our knowledge, CQFM is the first quantum flow-matching model for
+classical signal generation and the first quantum generative
+augmentation method for EEG. On BCI Competition IV-2a with few
+labels, CQFM improves downstream classification over no augmentation
+($+2.5$ points, 9/9 subjects) and over the official noise-initialized
+QuDDPM baseline ($+5.1$ points, 9/9), and performs on par with tuned
+classical conditional generators at the operating point. When the
+prior carries no class information, CQFM (306 parameters) recovers
+class structure better than tuned classical flow matching at both
+budgets that bracket it, 198 and 332 parameters ($+8.5$ and $+5.3$
+TSTR points, 9/9 and 8/9 subjects); the classical model needs about
+twice the parameters to catch up. Generation quality does not depend on
+circuit depth in our experiments: a 2-layer CQFM outperforms an
+8-layer QuDDPM at $17\times$ lower training cost, and results hold
+down to 1024 measurement shots.
+\end{abstract}
+
+\begin{keywords}
+quantum machine learning, flow matching, generative models, EEG, data augmentation
+\end{keywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+Deep classifiers for physiological signals such as EEG rarely have
+enough labels: trials are costly to record, subjects fatigue, and
+distributions shift across sessions. Generative augmentation is a
+common remedy, and quantum generative models have recently been
+applied to it. Quantum GANs synthesize ECG beats
+\cite{qcganecg2023,hqdcgan2024}, parameterized quantum circuits
+refine latent diffusion for arrhythmia augmentation
+\cite{kritopoulos2026quantum}, and quantum diffusion models generate
+financial time series \cite{qdiffusionts2026}. All of these start
+their transport from uninformative noise, the quantum analogue of
+starting a flow at a standard Gaussian, and none of them address EEG.
+
+Quantum flow matching (QFM) \cite{cui2025qfm} extends classical flow
+matching \cite{lipman2023flow} to quantum ensembles: a circuit of
+alternating unitary and partly-measured layers interpolates between
+two \emph{arbitrary} density matrices. So far QFM has only been
+applied to quantum systems themselves, for example Ising thermal
+states and Jarzynski estimates. Its key property for our purposes is
+that the source ensemble does not have to be Haar-random.
+Noise-initialized generative models do not use this freedom. In the
+low-label setting, one can instead build a compact class-conditional
+prior from the few labeled trials and ask the circuit to learn only
+the remaining transport.
+
+\textbf{Contributions.} (i)~\emph{The CQFM model}
+(Sec.~\ref{sec:method}). A single variational circuit, conditioned on
+flow time and class label, realizes all transport steps of all
+classes. Its measurement layers are trained end-to-end with a
+differentiable branch-averaged fidelity loss and minibatch-OT-paired
+interpolants. To our knowledge this is the first quantum
+flow-matching model for classical signal generation and the first
+quantum generative augmentation method for EEG. (ii)~\emph{Encoding
+design} (Sec.~\ref{ssec:encoding}). A real-orthogonal ansatz is
+paired with a nonnegative spectral-magnitude amplitude embedding and
+class-discriminative bin selection, so generated states can be read
+out without tomography. (iii)~\emph{Experiments}
+(Sec.~\ref{sec:exp}). Comparisons against the official QuDDPM
+\cite{zhang2024quddpm}, a prior-swap ablation, and tuned classical
+generators show that the informative prior, not circuit depth,
+determines generation quality, and that the results hold down to 1024
+measurement shots.
+
+\section{Method}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\input{fig_method}
+\caption{CQFM. Top: trials are encoded as nonnegative amplitude vectors
+of class-discriminative CSP spectral magnitudes (fit on the labeled
+subset only). Bottom: a single measurement-conditioned circuit,
+conditioned on flow time $t$ and class $c$, transports the
+class-conditional Gaussian prior to the data ensemble.}
+\label{fig:method}
+\end{figure}
+
+\subsection{Spectral encoding}
+\label{ssec:encoding}
+
+Let a labeled trial be $X \in \mathbb{R}^{C\times T_s}$ with label
+$y$. We fit, \emph{on the $N$-shot labeled subset only}: (i) CSP
+spatial filters \cite{ramoser2000csp} $W \in \mathbb{R}^{4\times C}$
+(csp-space projection); (ii) per-component masks selecting the $K{=}16$
+rFFT bins with the highest ANOVA $F$-score of spectral magnitude
+against the class label. The encoding is the concatenated magnitude
+spectrum $v = [\,|F_1|_{m_1},\dots,|F_4|_{m_4}\,] \in
+\mathbb{R}^{64}_{\ge 0}$, $\ell_2$-normalized and prepared as an
+amplitude-encoded state $|\psi(v)\rangle = \sum_j v_j |j\rangle$ on
+$n{=}6$ qubits. This is \emph{feature-space} augmentation: the
+magnitude encoding cannot be inverted back to raw EEG, and all
+downstream evaluation takes place in the same space. Two design
+choices are worth noting. First, discarding phase doubled downstream
+accuracy compared with complex spectra (0.389 vs.~0.258 across nine
+subjects); single-trial spectral phase carries mostly noise here.
+Second, keeping amplitudes close to nonnegative removes the need for
+tomography at readout. The real-orthogonal transport does not
+preserve nonnegativity exactly, but because it starts near identity
+from nonnegative inputs, the negative-amplitude probability mass
+stays below $0.2\%$ in our measurements, and the $v_j = \sqrt{p_j}$
+computational-basis readout removes the remainder.
+
+\subsection{Class-conditional prior}
+
+For each class $c$ we fit a diagonal Gaussian
+$\mathcal{N}(\mu_c,\sigma_c^2)$ to the encoded subset vectors and take
+the normalized samples as the prior ensemble
+$\rho^c_{\mathrm{prior}}$. This is the informative source that QFM
+allows and that noise-initialized models do not use.
+
+\subsection{The CQFM model}
+
+QFM \cite{cui2025qfm} provides the transport primitive: circuits with
+measured ancillas can interpolate between arbitrary ensembles. The
+conditioning mechanism, training objective, prior construction, and
+encoding design described here are new. Each flow step is a channel
+rather than a unitary. The system state and one ancilla pass through
+$L$ layers of $R_y$ rotations and ring-$CR_y$ entanglers (a
+real-orthogonal family, so states remain real, and the map is close
+to the identity at small angles); the ancilla is then measured, and
+an $R_y$ correction conditioned on the outcome is applied to the
+system. The rotation angles are
+$\theta_{l,q} + w_{l,q}\,t + e_{c,l,q}$, so the flow time $t$ and
+class label $c$ enter a \emph{single} shared circuit: 306 parameters
+in total, namely 42 base angles $\theta$, 42 time weights $w$, 168
+class embeddings $e$ (4 classes), 42 entangler angles, and 12
+outcome-conditioned corrections. Two failed variants motivated this
+design. A fixed CNOT
+ring is a basis permutation and destroys the near-identity
+initialization that small-step flows need. A unitary-only transport
+preserves pairwise overlaps and, in our experiments, could not
+reshape the ensemble at all (MMD unchanged after training).
+
+Training samples a class $c$, a prior point $x_0$, a data point
+$x_1$, and a step $k$; the circuit at $t = k/T$ is trained to map the
+normalized interpolant $x_t \propto (1{-}t)x_0 + t x_1$ to
+$x_{t+1/T}$. This is a discrete-time analogue of conditional flow
+matching \cite{lipman2023flow}: a per-step map regression along
+OT-paired interpolant paths, without the marginal guarantees of a
+continuous vector field, so distributional quality is checked
+empirically in Sec.~\ref{sec:exp}. The loss is the branch-averaged
+infidelity
+$\sum_r p_r\,(1 - \langle \psi_r | \psi_{\mathrm{tgt}}\rangle^2)$,
+which can be differentiated without sampling; at generation time the
+ancilla outcomes are sampled. Pairs $(x_0, x_1)$ are matched by
+minibatch optimal transport \cite{tong2024improving}, which reduced
+the loss floor from 0.025 to 0.0175. We use $T{=}10$ steps, $L{=}6$
+layers, and 1500 Adam steps.
+
+\section{Experiments}
+\label{sec:exp}
+
+\textbf{Setup.} BCI Competition IV-2a \cite{tangermann2012review}
+(9 subjects, 4-class motor imagery, 22 channels): session T for
+training, session E held out. Low-label protocol: $N \in
+\{10,25,50,72\}$ labeled trials per class, 5 subsampling seeds; the
+encoder, priors, generative models, and classifiers see only the
+$N$-shot subset. Baselines: no augmentation; the informative prior
+alone (no transport); CQFM with a Haar prior (prior-swap ablation,
+identical circuit and budget); the \emph{official} QuDDPM
+implementation \cite{zhang2024quddpm} (per-class models, $T{=}10$,
+$L{=}6$, 3360 parameters total vs.~CQFM's 306); and \emph{classical
+conditional generators in the identical feature space}: a
+class-conditional Ledoit-Wolf Gaussian, a conditional VAE, and
+classical conditional flow matching \cite{lipman2023flow,
+tong2024improving} with an MLP velocity field at two budgets---332
+and 33k parameters---trained with the same prior, OT pairing, steps,
+and 10-step Euler sampling. Integer hidden widths cannot reproduce
+CQFM's 306 parameters exactly (width 1 gives 198, width 2 gives 332),
+so the $\alpha$ study below brackets CQFM from both sides instead of
+claiming an exact match. Metrics: augmented
+downstream accuracy of an MLP (real $N$ + 800 synthetic), C2ST
+\cite{lopezpaz2017c2st} real-vs-generated discriminability
+(logistic-regression 5-fold CV; 0.5 = indistinguishable), and
+class-mean log-spectral distance (LSD, dB). Statistics: paired
+Wilcoxon with \emph{subjects} as the unit of analysis ($n{=}9$,
+seed- and budget-averaged; the finest-grained per-configuration
+analyses agree in direction throughout). All circuits are simulated
+exactly (PennyLane 0.38, \texttt{default.qubit} statevector, PyTorch
+autograd, 24-core CPU); subsampling seeds are $0$--$4$ and shared
+across all methods. Code and configurations will be released.
+
+\begin{table}[t]
+\centering
+\caption{Augmented downstream MLP accuracy (mean over 9 subjects
+$\times$ 5 seeds) and distributional fidelity at $N{=}25$ (C2ST and
+LSD: lower is better). cFM rows use each budget's best of four
+hyperparameter settings, selected in the classical model's favor.
+Bold: best per column.}
+\label{tab:main}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{4}{c}{Accuracy ($N$ per class)}
+& \multicolumn{2}{c}{Fidelity ($N{=}25$)} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-7}
+Method & 10 & 25 & 50 & 72 & C2ST & LSD \\
+\midrule
+No augmentation      & .353 & .385 & .392 & .399 & -- & -- \\
+cVAE                 & .358 & .395 & .390 & .384 & .915 & 1.50 \\
+cGauss (Ledoit-Wolf) & .359 & .390 & .405 & .408 & .832 & 2.40 \\
+cFM (332 params)     & .370 & .405 & .420 & .428 & .813 & 1.67 \\
+cFM (33k params)     & \textbf{.372} & .408 & \textbf{.426} & .426
+                     & \textbf{.799} & \textbf{1.42} \\
+Prior only           & .371 & .404 & .421 & .429 & .800 & 1.43 \\
+\midrule
+CQFM (Haar prior)    & .310 & .355 & .373 & .376 & .982 & 5.20 \\
+QuDDPM (official)    & .313 & .362 & .368 & .381 & .982 & 5.16 \\
+\textbf{CQFM (informative)} & .368 & \textbf{.411} & .418
+                     & \textbf{.432} & .800 & 1.45 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_results}
+\caption{(a) C2ST vs.\ label budget (mean $\pm$ 95\% CI over 9
+subjects $\times$ 5 seeds). Informative-prior transport approaches
+the data distribution as labels increase, while noise-initialized
+transport stays almost perfectly distinguishable; the prior alone
+(dashed) overlaps CQFM. (b) Fidelity does not change with circuit
+depth.}
+\label{fig:results}
+\end{figure}
+
+\textbf{Augmentation helps, and the prior decides by how much
+(Table~\ref{tab:main}, Fig.~\ref{fig:results}a).} CQFM improves over
+no augmentation by $+2.5$ points on average, on 9/9 subjects
+(subject-level $p{=}.004$; per-configuration
+$p{=}1.2\times10^{-19}$), and the improvement is significant at every
+$N$. The gap to noise initialization is large: $+5.1$ points over the
+official QuDDPM and $+5.4$ over the Haar-prior ablation (each 9/9,
+$p{=}.004$). The ablation isolates the prior as the cause, since
+circuit, budget, and training are identical. Fidelity metrics show
+the same picture (Table~\ref{tab:main}, right): noise-initialized transport
+remains almost perfectly distinguishable from real data (C2ST
+$\approx$ 0.98), while informative-prior CQFM reaches 0.80 (9/9
+subjects, $p{=}.004$); Fig.~\ref{fig:samples} shows the same contrast
+directly in sample space. Conditional generators that start from the
+informative prior, whether quantum or classical, all perform
+similarly at the operating point. Table~\ref{tab:main} reports each
+cFM budget at its best of four hyperparameter settings, chosen in the
+classical model's favor.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_samples}
+\caption{What the models generate ($N{=}25$, subject S9---the median
+subject by CQFM accuracy---seed 0). Top: class-mean spectra; a model
+reproduces class structure if its four curves separate as the real
+ones do. Bottom: 15 generated samples of class 1 (colour) over 15
+real ones (grey). Every informative-prior model, quantum or classical,
+reproduces the CSP spectral envelope and its class structure, while
+noise-initialized QuDDPM produces flat spectra---this is what a C2ST
+of 0.98 looks like.}
+\label{fig:samples}
+\end{figure*}
+
+\textbf{Depth does not compensate for the prior (Fig.~\ref{fig:results}b).} Sweeping $L \in
+\{2,4,6,8\}$ (9 subjects, $N{=}25$, 3 seeds) leaves every method's
+C2ST and LSD flat, and a \emph{2-layer} CQFM still dominates an
+\emph{8-layer} QuDDPM (C2ST $-0.179$, win rate 1.0,
+$p{=}1.5\times10^{-8}$) at $17\times$ lower wall-clock training cost
+(57\,s vs.~981\,s). In this regime, generation quality depends on
+where the transport starts rather than on circuit capacity; once the
+prior is informative, shallow circuits are enough.
+
+\textbf{Finite shots.} Estimating generated amplitudes from
+computational-basis samples (no tomography, by nonnegativity) at
+$N{=}25$: 4096 shots match exact readout (aug.\ acc.\ .411 vs.~.412),
+1024 shots are indistinguishable (.411), 256 shots cost 0.9 points;
+readout depolarizing noise of 1\% is negligible and 5\% costs 0.8
+points.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_prior}
+\caption{(a) Prior-quality sensitivity ($N{=}25$). As class
+information is removed from the prior, the prior alone drops to
+chance TSTR, while CQFM recovers class structure through its
+conditioning. (b) Tuned classical FM sweep at $\alpha{=}1$ (best of
+four hyperparameter settings per budget). CQFM's 306 parameters fall
+between the 198- and 332-parameter classical models (shaded) and it
+beats both; classical FM catches up at about twice the size.}
+\label{fig:prior}
+\end{figure}
+
+\textbf{Does the transport add value beyond its prior?
+(Fig.~\ref{fig:prior}).} At the operating point it does not: the
+prior alone already matches CQFM (Table~\ref{tab:main}). To see what
+the transport can contribute, we degrade the prior with a
+class-information shrinkage parameter, $\mu_c(\alpha) =
+(1{-}\alpha)\mu_c + \alpha\mu$ and similarly for $\sigma_c$. At
+$\alpha{=}1$ the prior carries no label information, so any class
+structure in the output must come from the generator's own
+conditioning. For a fair comparison, every conditional model
+(classical FM included) starts from the same $\alpha{=}1$ prior with
+conditioning inside the model, and the classical velocity field is
+swept over eight sizes (198--33k parameters) with the best of four
+hyperparameter settings per size (Fig.~\ref{fig:prior}b). Prior-only
+generation drops to chance TSTR (.241). CQFM, with 306 parameters,
+recovers .346 and beats tuned classical FM at \emph{both} budgets
+that bracket it: .261 at 198 parameters ($+8.5$ points, 9/9 subjects,
+$p{=}.004$) and .293 at 332 ($+5.3$ points, 8/9, $p{=}.008$). The
+comparison therefore does not rest on an exact size match. Tuned classical FM catches up at roughly twice the
+parameter count (.355 at 600 parameters) and stays around .37--.38
+after that, never significantly above CQFM. In short, the transport's
+conditioning is more expressive per parameter than a classical
+velocity field of the same size. This is an efficiency advantage at
+equal size rather than something classical models cannot do, and it
+matters most when per-class priors must be estimated from very few
+labels.
+
+\section{Limitations and outlook}
+At $6{+}1$ qubits the model can be simulated classically: each step
+is a stochastic mixture of two $64\times64$ orthogonal maps. We
+therefore claim no quantum computational advantage; the contribution
+is the model design and the parameter-efficiency evidence above, and
+behavior at larger scale is an open question. The $\alpha$ sweep is a
+controlled probe of conditioning expressivity rather than a
+deployment scenario; the practical case it stands in for---per-class
+priors transferred from other subjects, and therefore misspecified
+for the target---is left to future work. Results are
+simulation-based. Training uses exact branch probabilities, and the
+noise analysis covers shots and readout depolarization but not
+gate-level noise; barren-plateau behavior at larger scale
+\cite{mcclean2018barren} also remains to be characterized. Downstream
+accuracies are measured in the 64-dim feature space and are well
+below those of full raw-signal pipelines. We evaluate one EEG
+benchmark. Extending to ECG, where quantum GAN and diffusion models
+already exist \cite{qcganecg2023,hqdcgan2024,kritopoulos2026quantum},
+and to raw-signal generation are natural next steps.
+
+\section{Conclusion}
+CQFM applies the main freedom of quantum flow matching, the free
+choice of source ensemble, to data-scarce signal augmentation: a
+single shared circuit with measured ancillas is trained to transport
+a class-conditional prior instead of noise. On BCI IV-2a this gives
+consistent downstream gains over no augmentation and large,
+uniformly significant advantages over noise-initialized quantum
+diffusion, at a fraction of the circuit depth and training cost.
+
+\vfill\pagebreak
+
+\section{Compliance with ethical standards}
+This study uses only the publicly available, fully anonymized BCI
+Competition IV-2a dataset \cite{tangermann2012review}; no new data
+involving human or animal subjects were collected by the authors.
+
+\bibliographystyle{IEEEbib}
+\bibliography{refs}
+
+\end{document}

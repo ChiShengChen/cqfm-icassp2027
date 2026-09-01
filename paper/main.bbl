@@ -1,0 +1,77 @@
+\begin{thebibliography}{10}
+
+\bibitem{qcganecg2023}
+Zhiguo Qu, Wenke Chen, and Prayag Tiwari,
+\newblock ``Quantum conditional generative adversarial network based on patch
+  method for abnormal electrocardiogram generation,''
+\newblock {\em Computers in Biology and Medicine}, vol. 166, pp. 107549, 2023.
+
+\bibitem{hqdcgan2024}
+Zhiguo Qu et~al.,
+\newblock ``Hybrid quantum deep convolutional generative adversarial network
+  approach for {ECG} generation,''
+\newblock {\em Knowledge-Based Systems}, vol. 301, pp. 112260, 2024.
+
+\bibitem{kritopoulos2026quantum}
+Konstantinos Kritopoulos, Georgios Neofotistos, Georgios~D. Barmparis, and
+  Giorgos~P. Tsironis,
+\newblock ``Addressing class imbalance in {ECG} arrhythmia classification using
+  latent diffusion and quantum-enhanced generative modeling,''
+\newblock {\em AI Medicine}, vol. 1, no. 3, pp. 23, 2026.
+
+\bibitem{qdiffusionts2026}
+Jack Waller, Filippo Caruso, Dimitrios Makris, Rajagopal Nilavalan, and Xing
+  Liang,
+\newblock ``Quantum generative diffusion model for real-world time series,''
+\newblock {\em arXiv preprint arXiv:2606.27561}, 2026.
+
+\bibitem{cui2025qfm}
+Zidong Cui, Pan Zhang, and Ying Tang,
+\newblock ``Quantum flow matching,''
+\newblock {\em PRX Intelligence}, 2026,
+\newblock arXiv:2508.12413.
+
+\bibitem{lipman2023flow}
+Yaron Lipman, Ricky T.~Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matt Le,
+\newblock ``Flow matching for generative modeling,''
+\newblock in {\em Proc. ICLR}, 2023.
+
+\bibitem{zhang2024quddpm}
+Bingzhi Zhang, Peng Xu, Xiaohui Chen, and Quntao Zhuang,
+\newblock ``Generative quantum machine learning via denoising diffusion
+  probabilistic models,''
+\newblock {\em Physical Review Letters}, vol. 132, pp. 100602, 2024.
+
+\bibitem{ramoser2000csp}
+Herbert Ramoser, Johannes M{\"u}ller-Gerking, and Gert Pfurtscheller,
+\newblock ``Optimal spatial filtering of single trial {EEG} during imagined
+  hand movement,''
+\newblock {\em IEEE Transactions on Rehabilitation Engineering}, vol. 8, no. 4,
+  pp. 441--446, 2000.
+
+\bibitem{tong2024improving}
+Alexander Tong, Kilian Fatras, Nikolay Malkin, Guillaume Huguet, Yanlei Zhang,
+  Jarrid Rector-Brooks, Guy Wolf, and Yoshua Bengio,
+\newblock ``Improving and generalizing flow-based generative models with
+  minibatch optimal transport,''
+\newblock {\em Transactions on Machine Learning Research}, 2024.
+
+\bibitem{tangermann2012review}
+Michael Tangermann, Klaus-Robert M{\"u}ller, Ad~Aertsen, Niels Birbaumer,
+  Christoph Braun, Clemens Brunner, Robert Leeb, Carsten Mehring, Kai~J.
+  Miller, Gernot M{\"u}ller-Putz, et~al.,
+\newblock ``Review of the {BCI} competition {IV},''
+\newblock {\em Frontiers in Neuroscience}, vol. 6, pp. 55, 2012.
+
+\bibitem{lopezpaz2017c2st}
+David Lopez-Paz and Maxime Oquab,
+\newblock ``Revisiting classifier two-sample tests,''
+\newblock in {\em Proc. ICLR}, 2017.
+
+\bibitem{mcclean2018barren}
+Jarrod~R. McClean, Sergio Boixo, Vadim~N. Smelyanskiy, Ryan Babbush, and
+  Hartmut Neven,
+\newblock ``Barren plateaus in quantum neural network training landscapes,''
+\newblock {\em Nature Communications}, vol. 9, pp. 4812, 2018.
+
+\end{thebibliography}

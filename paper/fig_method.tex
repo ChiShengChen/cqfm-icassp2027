@@ -1,0 +1,37 @@
+% Fig. 1 — CQFM method schematic. Pure TikZ.
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw=black!55, rounded corners=2pt, fill=black!4, align=center,
+              inner sep=3pt, minimum height=7.5mm},
+  hbox/.style={box, draw=ccqfm!70, fill=ccqfm!8},
+  ell/.style={draw, ellipse, align=center, inner sep=1.5pt},
+  arr/.style={->, >=Stealth, black!60, line width=0.6pt},
+  lbl/.style={font=\tiny, text=black!55},
+]
+% row 1: encoding
+\node[box] (trial) {EEG trial\\$22\times562$};
+\node[box, right=4mm of trial] (csp) {CSP\\4 comps};
+\node[box, right=4mm of csp] (bins) {top-16 bins/comp\\($F$-score) $|F|$};
+\node[hbox, right=4mm of bins] (psi) {$|\psi(v)\rangle$\\6 qubits};
+\draw[arr] (trial) -- (csp);
+\draw[arr] (csp) -- (bins);
+\draw[arr] (bins) -- (psi);
+\node[lbl, anchor=north west] at ([yshift=-1mm]trial.south west)
+  {\emph{encoding (fit on the $N$-shot subset only)}};
+% row 2: transport
+\node[ell, draw=cprior, fill=cprior!8, below=13mm of trial.south west, anchor=west,
+      xshift=0mm] (prior) {$\rho^c_{\mathrm{prior}}$\\class Gaussian};
+\node[hbox, right=5mm of prior, minimum width=37mm] (flow)
+  {\textcolor{ccqfm}{flow step $\times T$}\\
+   $R_y$ / ring-$CR_y$ ($L$ layers)\\
+   ancilla measure $\rightarrow$ cond.\ $R_y$\\
+   angles: $\theta + w\,t + e_c$};
+\node[ell, draw=ccqfm, fill=ccqfm!8, right=5mm of flow] (target) {target class\\ensemble};
+\draw[arr] (prior) -- (flow);
+\draw[arr] (flow) -- (target);
+\draw[arr] ([yshift=-1mm]bins.south) to[out=-90, in=90] node[lbl, right, pos=0.45, align=left]
+  {interpolant targets $x_t$ (OT-paired),\\
+   loss $\sum_r p_r(1-\langle\psi_r|\psi_{\mathrm{tgt}}\rangle^2)$} (flow.north);
+\node[lbl, anchor=north west] at ([yshift=-1.5mm]prior.south west)
+  {\emph{conditioning: flow time $t$ and class $c$ in a single shared circuit}};
+\end{tikzpicture}
