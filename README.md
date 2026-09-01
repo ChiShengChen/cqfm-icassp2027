@@ -1,96 +1,175 @@
+<div align="center">
+
 # CQFM — Conditional Quantum Flow Matching
 
-Code and results for **"Conditional Quantum Flow Matching for Data-Scarce
-Physiological Signal Augmentation"** (ICASSP 2027 submission).
+**Start the flow at a class-conditional prior, not at noise.**
 
-Existing quantum generative models for classical signals start their
-transport from uninformative noise. Quantum flow matching (QFM) can
-interpolate between *arbitrary* density matrices, so CQFM starts the flow
-at a compact class-conditional prior built from the few labelled trials
-instead. A single measurement-conditioned variational circuit — 306
-parameters, conditioned on both flow time and class label — carries every
-transport step of every class.
+Code, results, and paper sources for
+*"Conditional Quantum Flow Matching for Data-Scarce Physiological Signal Augmentation"*
 
-<p align="center">
-  <img src="paper/fig_samples.pdf" width="720" alt="generated samples">
-</p>
+[![Python](https://img.shields.io/badge/python-3.9-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![PennyLane](https://img.shields.io/badge/PennyLane-0.38-01AFA1)](https://pennylane.ai/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.7-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![License](https://img.shields.io/badge/license-MIT-3DA639)](LICENSE)
+[![Venue](https://img.shields.io/badge/ICASSP%202027-under%20review-6C7A89)](https://2027.ieeeicassp.org/)
+[![Qubits](https://img.shields.io/badge/qubits-6%2B1-8E44AD)]()
+[![Params](https://img.shields.io/badge/parameters-306-8E44AD)]()
 
-## What the experiments show
+</div>
 
-| | result |
+---
+
+## The point, in one figure
+
+Quantum generative models for classical signals all start their transport
+from uninformative noise. Quantum flow matching can interpolate between
+*arbitrary* density matrices — so we start it somewhere that already knows
+something.
+
+![what the models generate](assets/fig_samples.png)
+
+Every model that starts from an informative prior — quantum or classical —
+reproduces the CSP spectral envelope and keeps the four classes apart.
+Noise-initialized QuDDPM produces flat, structureless spectra. That visible
+gap is the same thing the C2ST score measures (0.80 vs 0.98).
+
+## How it works
+
+![method](assets/fig_method.png)
+
+A trial becomes a **nonnegative amplitude vector**: CSP spatial filters, then
+the 16 most class-discriminative rFFT bins per component, giving 64 numbers
+on 6 qubits. Because the amplitudes stay nonnegative and the circuit is
+real-orthogonal, generated states are read out from plain computational-basis
+samples — **no tomography**.
+
+One circuit does everything. Its rotation angles are
+`θ + w·t + e_c`, so the flow time `t` and the class label `c` enter the
+*same* 306 parameters; there is no per-class or per-step model. Each step is
+a channel, not a unitary: an ancilla is measured and the outcome conditions
+an `R_y` correction on the system. Training regresses the OT-paired
+interpolant path with a branch-averaged fidelity loss, which stays
+differentiable without sampling.
+
+<details>
+<summary><b>Two variants that did not work</b> (kept in the repo as <code>cqfm_mvp*.py</code>)</summary>
+
+<br>
+
+- **A fixed CNOT ring** is a basis permutation. It destroys the
+  near-identity initialization that small-step flows need — the per-step
+  fidelity starts at ~0.02 instead of ~0.99 and training never recovers.
+- **A unitary-only transport** preserves pairwise overlaps, so it provably
+  cannot contract a spread ensemble into the narrow cone where real spectra
+  live. Empirically the MMD was unchanged after training. This is why the
+  ancilla measurement layer is not optional.
+
+</details>
+
+## What the experiments say
+
+BCI Competition IV-2a, 9 subjects, 4-class motor imagery, `N` labelled
+trials per class. Statistics are paired Wilcoxon with **subjects** as the
+unit of analysis (`n`=9).
+
+| comparison | result |
 |---|---|
-| vs. no augmentation | **+2.5** accuracy points, 9/9 subjects (`p`=.004) |
+| vs. no augmentation | **+2.5** accuracy points, 9/9 subjects, `p`=.004 |
 | vs. official QuDDPM (noise-initialized) | **+5.1** points, 9/9 subjects |
-| vs. tuned classical generators, operating point | **on par** — the prior, not the quantum circuit, does the work |
-| class-agnostic prior (α=1), 306 params | **+8.5 / +5.3** TSTR points over tuned classical FM at 198 / 332 params |
-| circuit depth `L` ∈ {2,4,6,8} | fidelity **flat**; 2-layer CQFM beats 8-layer QuDDPM at 17× lower cost |
+| vs. Haar-prior ablation (identical circuit) | **+5.4** points, 9/9 subjects |
+| vs. tuned classical generators, operating point | **tie** — the prior does the work, and we say so |
+| class-agnostic prior, 306 params vs 198 / 332 | **+8.5** / **+5.3** TSTR points |
+| circuit depth `L` ∈ {2,4,6,8} | **flat**; 2 layers beat an 8-layer QuDDPM at 17× lower cost |
 | finite shots | 1024 shots indistinguishable from exact readout |
 
-We claim **no quantum computational advantage**: at 6+1 qubits every flow
-step is a stochastic mixture of two 64×64 orthogonal maps and is classically
-simulable. The contribution is the model design, the encoding/readout
-co-design, and the controlled evidence about *where* generation quality
-comes from. See §4 of the paper.
+<table>
+<tr>
+<td width="50%"><img src="assets/fig_results.png" alt="fidelity vs labels and depth"></td>
+<td width="50%"><img src="assets/fig_prior.png" alt="prior sensitivity and parameter sweep"></td>
+</tr>
+<tr>
+<td><b>Left.</b> Informative-prior transport approaches the data distribution
+as labels grow; noise-initialized transport stays almost perfectly
+distinguishable. Fidelity does not move with circuit depth — capacity is not
+the bottleneck, the starting point is.</td>
+<td><b>Right.</b> Strip the class information out of the prior and the prior
+alone collapses to chance. CQFM recovers it through its conditioning, beating
+tuned classical FM at <i>both</i> parameter budgets that bracket its 306
+(198 and 332). Classical catches up at about twice the size.</td>
+</tr>
+</table>
 
-## Install
+## Scope — what this repo does *not* claim
+
+At 6+1 qubits every flow step is a stochastic mixture of two 64×64 orthogonal
+maps, so the model is **classically simulable** and we claim **no quantum
+computational advantage**. Results are simulation-based; the noise study
+covers measurement shots and readout depolarization but not gate-level noise.
+Downstream accuracies live in the 64-dim feature space and sit well below
+full raw-signal EEG pipelines. The encoding is *not* invertible to raw EEG —
+this is feature-space augmentation.
+
+What the work does contribute: the model design, the encoding/readout
+co-design, and controlled evidence about *where* generation quality actually
+comes from.
+
+## Quick start
 
 ```bash
 git clone https://github.com/ChiShengChen/cqfm-icassp2027.git
 cd cqfm-icassp2027
 pip install -r requirements.txt
-bash setup_external.sh          # clones the official QuDDPM implementation
+bash setup_external.sh          # clones the official QuDDPM baseline
 ```
 
-`setup_external.sh` clones [Francis-Hsu/QuantGenMdl](https://github.com/Francis-Hsu/QuantGenMdl)
-into `external/`, which we use unmodified as the QuDDPM baseline. It is not
-vendored here so that it keeps its own history and licence.
-
-## Data
-
-The paper uses **BCI Competition IV dataset 2a** (9 subjects, 4-class motor
-imagery). It is free for research use with citation but is **not
-redistributable**, so it is not in this repository. Obtain it from
-<https://www.bbci.de/competition/iv/> (or via [MOABB](https://neurotechx.github.io/moabb/)
-as `BNCI2014-001`) and arrange it as
-
-```
-data/BCICIV_2a_mat/
-  BCIC_S01_T.mat  BCIC_S01_E.mat
-  ...             ...
-  BCIC_S09_T.mat  BCIC_S09_E.mat
-```
-
-Each `.mat` holds `x_train`/`y_train` (session T) or `x_test`/`y_test`
-(session E), shaped `(288, 22, 562)`. Point elsewhere with
-`export CQFM_DATA=/your/path`.
-
-> The `.mat` files we used were pre-epoched by a third party (562 samples at
-> 250 Hz). If you epoch the raw GDF yourself the absolute numbers will shift
-> slightly; every comparison in the paper is within-pipeline, so the
-> conclusions do not depend on this.
-
-## Reproducing the paper
-
-**Figures and tables, without re-running anything.** All summary results
-(`results/*.csv`, `results/*.json`, per-configuration JSON) are committed,
-so the three figures regenerate in under a minute:
+**Every figure regenerates in under a minute, with no dataset and no
+retraining** — all summary results are committed:
 
 ```bash
 cd src
 python make_figures.py        # Fig. 2  -> paper/fig_results.pdf
 python make_fig_samples.py    # Fig. 3  -> paper/fig_samples.pdf
 python make_fig_prior.py      # Fig. 4  -> paper/fig_prior.pdf
-python analyze_bracket.py     # the 198/306/332 bracket numbers
+python analyze_bracket.py     # the 198 / 306 / 332 bracket numbers
 ```
 
-Then `cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main`.
+Rebuild the paper with
+`cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main`.
 
-**From scratch.** Requires the data. Wall-clock is for 14 worker processes
-on a 24-core CPU; everything is CPU-only.
+## Data
 
-| step | command | what it produces | time |
+**BCI Competition IV dataset 2a** is free for research use with citation but
+is **not redistributable**, so it is not in this repository. Get it from
+[bbci.de](https://www.bbci.de/competition/iv/) (or via
+[MOABB](https://neurotechx.github.io/moabb/) as `BNCI2014-001`) and lay it out as
+
+```
+data/BCICIV_2a_mat/
+  BCIC_S01_T.mat   BCIC_S01_E.mat      # session T = train, E = held out
+  ...
+  BCIC_S09_T.mat   BCIC_S09_E.mat
+```
+
+Each file holds `x_train`/`y_train` or `x_test`/`y_test`, shaped
+`(288, 22, 562)`. Elsewhere? `export CQFM_DATA=/your/path`.
+
+> Our `.mat` files were pre-epoched by a third party (562 samples at 250 Hz).
+> Epoching the raw GDF yourself shifts the absolute numbers slightly. Every
+> comparison in the paper is within-pipeline, so the conclusions do not
+> depend on it.
+
+<details>
+<summary><b>Running the experiments from scratch</b> (needs the dataset)</summary>
+
+<br>
+
+Wall-clock for 14 worker processes on a 24-core CPU. Everything is CPU-only.
+Each runner writes one JSON per configuration and skips finished ones, so an
+interrupted run resumes by re-issuing the same command.
+
+| step | command | produces | time |
 |---|---|---|---|
-| encoding sanity | `python e1_encoding_sanity.py`, `python e1b_csp_sanity.py` | choice of encoding | minutes |
+| encoding sanity | `python e1_encoding_sanity.py`<br>`python e1b_csp_sanity.py` | choice of encoding | minutes |
 | main grid | `python run_e2e3_v2.py --workers 14` | Table 1 quantum rows, Fig. 2a | ~4 h |
 | depth sweep | `python run_e4.py --workers 14` | Fig. 2b | ~2 h |
 | classical baselines | `python run_classical.py --workers 14` | Table 1 classical rows | ~1 h |
@@ -101,8 +180,7 @@ on a 24-core CPU; everything is CPU-only.
 | MLP re-evaluation | `python reeval_mlp.py` | Table 1 accuracies | minutes |
 | shots / readout noise | `python e5_shots.py` | §3 "Finite shots" | minutes |
 
-Every runner writes one JSON per configuration and skips finished ones, so
-an interrupted run resumes by re-issuing the same command.
+</details>
 
 ## Layout
 
@@ -111,45 +189,44 @@ src/
   config.py              all paths; override with CQFM_DATA / CQFM_RESULTS
   cqfm_core.py           encoder, priors, the CQFM model, metrics
   quddpm_baseline.py     adapter around the official QuDDPM
-  tf_stub.py             see "TensorFlow stub" below
+  tf_stub.py             see note below
   run_*.py               experiment runners
   make_fig_*.py          figure generation
-  reeval_mlp.py, e5_shots.py, analyze_bracket.py
-  cqfm_mvp.py            early variant: unitary-only transport (a paper "failed variant")
-  cqfm_mvp2.py           early variant: + ancilla measurement layer
-results/                 committed summaries; large .npz are not (see below)
-paper/                   LaTeX sources and compiled figures
+  cqfm_mvp*.py           the two failed variants described above
+results/                 committed summaries — enough to redraw everything
+paper/                   LaTeX sources and generated figures
+assets/                  PNGs used by this README
 ```
 
-`cqfm_mvp.py` and `cqfm_mvp2.py` are kept because they are the two negative
-results reported in §2.3: a fixed CNOT ring destroys the near-identity
-initialization small-step flows need, and a unitary-only transport preserves
-pairwise overlaps and cannot reshape the ensemble at all.
+<details>
+<summary><b>Why <code>tf_stub.py</code> exists</b></summary>
 
-## What is not in the repository
+<br>
+
+`tensorcircuit` imports TensorFlow eagerly even when only its PyTorch backend
+is used. On our machine that TensorFlow install was broken (a protobuf
+conflict), so `tf_stub.py` puts a `MagicMock` in `sys.modules` *before*
+`tensorcircuit` is imported. It is safe here because the QuDDPM baseline only
+ever touches the PyTorch backend. If your TensorFlow works, importing it is a
+harmless no-op — drop the import if you prefer.
+
+</details>
+
+## Not included
 
 - **Generated-sample archives.** `run_e2e3_v2.py` writes one ~800 KB `.npz`
-  per configuration (146 MB in total). Only `results/e2e3_v2/gen_s9_n25_seed0.npz`
-  is committed, which is what `make_fig_samples.py` needs. Re-running the
-  main grid recreates the rest.
-- **The dataset** (see above).
-- **`external/QuantGenMdl`** — cloned by `setup_external.sh`.
-
-## TensorFlow stub
-
-`tensorcircuit` imports TensorFlow eagerly even when only the PyTorch backend
-is used. On our machine that TensorFlow install was broken (a protobuf
-conflict), so `tf_stub.py` installs a `MagicMock` under `sys.modules`
-*before* `tensorcircuit` is imported. This is safe here because the QuDDPM
-baseline only ever touches the PyTorch backend. If your TensorFlow works,
-importing `tf_stub` is a harmless no-op — delete the import if you prefer.
+  per configuration (146 MB total). Only `results/e2e3_v2/gen_s9_n25_seed0.npz`
+  is committed — the one `make_fig_samples.py` needs. Re-running the main grid
+  recreates the rest.
+- **The dataset** (above).
+- **`external/QuantGenMdl`** — cloned by `setup_external.sh` so it keeps its
+  own history and licence.
 
 ## Licence
 
-Code in `src/` is MIT (see `LICENSE`). `paper/spconf.sty` and
-`paper/IEEEbib.bst` are IEEE Signal Processing Society files distributed with
-the ICASSP author kit and are not covered by that licence. The dataset has
-its own terms.
+Code in `src/` is MIT (see [LICENSE](LICENSE)). `paper/spconf.sty` and
+`paper/IEEEbib.bst` are IEEE Signal Processing Society files from the ICASSP
+author kit and are not covered by it. The dataset has its own terms.
 
 ## Citation
 
@@ -164,6 +241,7 @@ its own terms.
 }
 ```
 
-Please also cite the two works this builds directly on: quantum flow
-matching (Cui, Zhang & Tang, *PRX Intelligence*, arXiv:2508.12413) and
-QuDDPM (Zhang, Xu, Chen & Zhuang, *Phys. Rev. Lett.* 132, 100602, 2024).
+Please also cite the two works this builds directly on:
+**quantum flow matching** (Cui, Zhang & Tang, *PRX Intelligence*,
+[arXiv:2508.12413](https://arxiv.org/abs/2508.12413)) and
+**QuDDPM** (Zhang, Xu, Chen & Zhuang, *Phys. Rev. Lett.* **132**, 100602, 2024).
