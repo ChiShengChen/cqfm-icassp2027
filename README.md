@@ -51,6 +51,25 @@ an `R_y` correction on the system. Training regresses the OT-paired
 interpolant path with a branch-averaged fidelity loss, which stays
 differentiable without sampling.
 
+### Watch the transport run
+
+![flow animation](assets/flow.gif)
+
+Ten steps, the same 306-parameter circuit, two different starting points.
+
+**Top row — the honest case.** With an informative prior the classes are
+*already* far apart at step 0, and the ten steps barely move the separation
+line. This is exactly why a plain class-conditional Gaussian ties CQFM at
+the operating point, and why the paper says so out loud.
+
+**Bottom row — where the circuit earns its keep.** Strip the class
+information out of the prior and every class starts from the same
+distribution: the four spectra sit on top of each other and separation
+starts near zero. The circuit then pushes them apart step by step, purely
+through the class embedding `e_c` baked into its rotation angles. A
+same-size classical velocity field (198 or 332 parameters) cannot do this;
+it takes about twice the parameters to catch up.
+
 <details>
 <summary><b>Two variants that did not work</b> (kept in the repo as <code>cqfm_mvp*.py</code>)</summary>
 
