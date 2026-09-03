@@ -59,19 +59,31 @@ differentiable without sampling.
 ![flow animation](assets/flow.gif)
 
 Ten steps, the same 306-parameter circuit, two different starting points.
+One panel per class: solid is what the model generates, dotted is the real
+held-out class it is aiming at.
 
-**Top row — the honest case.** With an informative prior the classes are
-*already* far apart at step 0, and the ten steps barely move the separation
+**What the panels plot is the class *deviation*** — each class mean minus
+the mean over all four classes — not the raw spectrum. All four classes
+share a strong spectral envelope (peak amplitude ~0.31) while the part that
+actually distinguishes them is at most ~0.09, so on a raw-amplitude axis the
+four panels look identical and nothing appears to move. Subtracting the
+shared envelope leaves the only thing the animation is about. For raw
+spectra with the envelope, see the first figure above.
+
+**Top row — the honest case.** With an informative prior each class already
+sits on its target at step 0, and the ten steps barely move the separation
 line. This is exactly why a plain class-conditional Gaussian ties CQFM at
 the operating point, and why the paper says so out loud.
 
 **Bottom row — where the circuit earns its keep.** Strip the class
 information out of the prior and every class starts from the same
-distribution: the four spectra sit on top of each other and separation
-starts near zero. The circuit then pushes them apart step by step, purely
-through the class embedding `e_c` baked into its rotation angles. A
-same-size classical velocity field (198 or 332 parameters) cannot do this;
-it takes about twice the parameters to catch up.
+distribution: all four deviation curves start flat on zero and separation
+starts near chance. The circuit then grows them toward their targets step
+by step, purely through the class embedding `e_c` baked into its rotation
+angles. A same-size classical velocity field (198 or 332 parameters) cannot
+do this; it takes about twice the parameters to catch up. It also does not
+get all the way back — compare the recovered curves against the α=0 row
+above, and see the TSTR numbers in the table below.
 
 <details>
 <summary><b>Two variants that did not work</b> (kept in the repo as <code>cqfm_mvp*.py</code>)</summary>
