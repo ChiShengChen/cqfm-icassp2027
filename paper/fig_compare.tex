@@ -1,0 +1,77 @@
+% Fig. 2 -- what CQFM changes relative to noise-initialized quantum diffusion.
+% Two rows, same T-step chain, contrasting source, parameter sharing, readout.
+\begin{tikzpicture}[
+  font=\scriptsize,
+  arr/.style={-{Stealth[length=1.4mm,width=1.0mm]}, line width=0.45pt, black!70},
+  stp/.style={draw=black!55, line width=0.4pt, minimum width=5.4mm,
+              minimum height=4.8mm, inner sep=0pt, font=\tiny},
+  tag/.style={font=\tiny, text=black!60, inner sep=1pt, align=left},
+  panel/.style={font=\scriptsize\bfseries},
+]
+
+%% ---------------------------------------------------------------- row (a)
+\def\ra{0}
+\node[panel, anchor=west] at (-0.10,\ra+0.70) {(a)};
+\node[tag, anchor=west, text=cquddpm!85!black] at (0.34,\ra+0.70)
+  {QuDDPM: starts at noise, a separate model for every class};
+
+% Haar source: unstructured scatter
+\begin{scope}[shift={(0.62,\ra)}]
+  \draw[draw=black!35, line width=0.4pt, fill=black!3] (0,0) circle (0.29);
+  \foreach \x/\y in {-.17/.12, .04/.19, .17/-.03, -.09/-.17, .12/.10,
+                     -.20/-.05, .00/-.09, .20/.12, -.05/.05, .09/-.19}
+    \fill[black!55] (\x,\y) circle (0.022);
+  \node[tag, anchor=north] at (0,-0.33) {Haar};
+\end{scope}
+
+% chain: a different parameter set at every step
+\foreach \lb/\x/\sh in {{$\theta_1$}/1.38/16, {$\theta_2$}/2.02/34,
+                        {$\theta_3$}/2.66/52, {$\theta_T$}/3.94/72}
+  \node[stp, fill=cquddpm!\sh!white] at (\x,\ra) {\lb};
+\node[font=\tiny] at (3.30,\ra) {$\cdots$};
+\draw[arr] (0.96,\ra) -- (1.11,\ra);
+\foreach \a/\b in {1.38/2.02, 2.02/2.66, 3.94/4.58}
+  \draw[arr] ({\a+0.27},\ra) -- ({\b-0.27},\ra);
+\node[tag, anchor=north west, text=cquddpm!85!black] at (1.11,\ra-0.33)
+  {own angles per step, per class:\\$3360$ parameters};
+
+\node[anchor=west, inner sep=1pt, font=\tiny] at (4.62,\ra+0.21)
+  {$\psi\in\mathbb{C}^{64}$};
+\node[tag, anchor=north west, text=cquddpm!85!black] at (4.60,\ra+0.02)
+  {phase aligned,\\42\% energy dropped};
+
+%% ---------------------------------------------------------------- row (b)
+\def\rb{-1.88}
+\node[panel, anchor=west] at (-0.10,\rb+0.70) {(b)};
+\node[tag, anchor=west, text=ccqfm!85!black] at (0.34,\rb+0.70)
+  {CQFM: starts at a class prior, one circuit for everything};
+
+% class-conditional source: four separated clusters
+\begin{scope}[shift={(0.62,\rb)}]
+  \draw[draw=black!35, line width=0.4pt, fill=black!3] (0,0) circle (0.29);
+  \foreach \cx/\cy/\c in {-.13/.13/ccqfm, .13/.13/cquddpm,
+                          -.13/-.13/cprior, .13/-.13/chaar}
+    \foreach \dx/\dy in {-.035/.02, .03/.035, .01/-.03, -.02/-.01}
+      \fill[\c] ({\cx+\dx},{\cy+\dy}) circle (0.021);
+  \node[tag, anchor=north] at (0,-0.33) {class prior};
+\end{scope}
+
+% chain: the same parameter set at every step
+\foreach \x in {1.38, 2.02, 2.66, 3.94}
+  \node[stp, fill=ccqfm!24!white, draw=ccqfm!70] at (\x,\rb) {$\theta$};
+\node[font=\tiny] at (3.30,\rb) {$\cdots$};
+\draw[arr] (0.96,\rb) -- (1.11,\rb);
+\foreach \a/\b in {1.38/2.02, 2.02/2.66, 3.94/4.58}
+  \draw[arr] ({\a+0.27},\rb) -- ({\b-0.27},\rb);
+\node[tag, anchor=north west, text=ccqfm!85!black] at (1.11,\rb-0.33)
+  {the same angles every step, every class:\\$306$ parameters};
+
+% conditioning inputs
+\draw[arr, ccqfm] (1.38,\rb+0.38) -- (1.38,\rb+0.26);
+\node[tag, anchor=south, text=ccqfm, inner sep=1.2pt] at (1.38,\rb+0.38) {$t,c$};
+
+\node[anchor=west, inner sep=1pt, font=\tiny] at (4.62,\rb+0.21)
+  {$v\in\mathbb{R}^{64}_{\ge 0}$};
+\node[tag, anchor=north west, text=ccqfm!85!black] at (4.60,\rb+0.02)
+  {$v_j{=}\sqrt{p_j}$,\\no tomography};
+\end{tikzpicture}

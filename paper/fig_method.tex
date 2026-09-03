@@ -58,63 +58,79 @@
    tomography};
 
 %% ================================================================ panel (b)
-\def\by{-1.90}
-\node[panel, anchor=west] at (-0.10,\by+1.06) {(b)};
+\def\by{-2.44}
+\node[panel, anchor=west] at (-0.10,\by+1.38) {(b)};
 
-\def\wsys{\by+0.44}
-\def\wanc{\by-0.24}
+% wire rows: q1 q2 [vdots] q6 ancilla
+\def\ra{\by+0.98}
+\def\rb{\by+0.60}
+\def\rdots{\by+0.30}
+\def\rd{\by+0.00}
+\def\re{\by-0.38}
 
-% -- inputs
-\node[anchor=east, inner sep=1pt, text=cprior] at (1.06,\wsys)
+\foreach \y/\lb in {\ra/{$q_1$}, \rb/{$q_2$}, \rd/{$q_6$}, \re/{$a$}}
+  \node[anchor=east, inner sep=1.4pt, font=\tiny] at (1.04,\y) {\lb};
+\node[anchor=east, inner sep=0pt, text=cprior, font=\tiny] at (0.62,\by+0.49)
   {$\rho^{c}_{\mathrm{prior}}$};
-\node[anchor=east, inner sep=1pt] at (1.06,\wanc) {$|0\rangle$};
+\node[anchor=east, inner sep=0pt, font=\tiny] at (0.62,\re) {$|0\rangle$};
+\draw[decorate, decoration={brace, amplitude=1.4pt}, line width=0.3pt, cprior]
+  (0.70,\ra+0.05) -- (0.70,\rd-0.05);
 
-% -- wires
-\draw[wire] (1.14,\wsys) -- (6.10,\wsys);
-\draw[wire] (1.14,\wanc) -- (4.02,\wanc);
-\draw[line width=0.4pt] (1.30,\wsys-0.07) -- ++(0.09,0.14);
-\node[font=\tiny, anchor=south, inner sep=0.5pt] at (1.345,\wsys+0.045) {6};
+\foreach \y in {\ra,\rb,\rd} \draw[wire] (1.12,\y) -- (5.86,\y);
+\draw[wire] (1.12,\re) -- (3.86,\re);
+\node[font=\tiny, inner sep=0pt] at (1.12,\rdots) {$\vdots$};
 
-% -- L repeated layers
-\node[gate, minimum width=7.0mm] (ry1) at (1.88,\wsys) {$R_y$};
-\node[gate, minimum width=7.0mm] (ry2) at (1.88,\wanc) {$R_y$};
-\node[gate, minimum width=13.0mm, minimum height=10.6mm] (ent) at (3.02,\by+0.10)
-  {ring-$CR_y$};
+% -- one repeated layer: R_y on every wire, then a ring of CR_y
+\foreach \y in {\ra,\rb,\rd,\re}
+  \node[gate, minimum width=5.4mm, minimum height=3.0mm] at (1.78,\y) {$R_y$};
+
+\draw[wire] (2.44,\ra) -- (2.44,\rb);
+\fill (2.44,\ra) circle (0.55pt);
+\node[gate, minimum width=4.8mm, minimum height=2.8mm] at (2.44,\rb) {$R_y$};
+\node[font=\tiny, inner sep=0pt, text=black!55] at (2.98,\rdots) {$\vdots$};
+\draw[wire] (3.46,\rd) -- (3.46,\re);
+\fill (3.46,\rd) circle (0.55pt);
+\node[gate, minimum width=4.8mm, minimum height=2.8mm] at (3.46,\re) {$R_y$};
+
 \begin{scope}[on background layer]
   \draw[draw=black!45, line width=0.4pt, dash pattern=on 1.2pt off 1.0pt]
-    (1.44,\by-0.52) rectangle (3.78,\by+0.72);
+    (1.42,\by-0.58) rectangle (3.74,\by+1.20);
 \end{scope}
-\node[tag, anchor=south east, text=black!65] at (3.76,\by+0.74) {$\times\,L$};
+\node[tag, anchor=south east, text=black!65] at (3.72,\by+1.22) {$\times\,L$};
 
-% -- measure the ancilla, condition an R_y on the outcome
-\node[gate, minimum width=5.6mm] (mz) at (4.30,\wanc) {};
-\draw[line width=0.35pt] ([xshift=-1.5mm,yshift=-0.75mm]mz.center)
-  arc[start angle=180, end angle=0, radius=1.5mm];
-\draw[line width=0.35pt, -{Stealth[length=0.9mm,width=0.7mm]}]
-  ([yshift=-0.75mm]mz.center) -- ++(1.1mm,1.6mm);
-\draw[wire] (4.02,\wanc) -- (mz.west);
+% -- measure the ancilla, condition R_y on the outcome
+\node[gate, minimum width=4.8mm, minimum height=3.2mm] (mz) at (4.12,\re) {};
+\draw[line width=0.3pt] ([xshift=-1.25mm,yshift=-0.6mm]mz.center)
+  arc[start angle=180, end angle=0, radius=1.25mm];
+\draw[line width=0.3pt, -{Stealth[length=0.8mm,width=0.6mm]}]
+  ([yshift=-0.6mm]mz.center) -- ++(0.9mm,1.35mm);
+\draw[wire] (3.86,\re) -- (mz.west);
+\node[tag, anchor=south, text=black!65, inner sep=1.3pt] at (4.62,\re+0.01) {$r$};
 
-\draw[cwire] (mz.east) -- (5.24,\wanc) -- (5.24,\wsys-0.22);
-\node[tag, anchor=south, text=black!65, inner sep=1.6pt] at (4.78,\wanc+0.01)
-  {$r$};
-\node[cond, minimum width=9.4mm] (cr) at (5.24,\wsys) {$R_y(\vartheta^{(r)})$};
+\draw[cwire] (mz.east) -- (4.98,\re) -- (4.98,\rd-0.16);
+\draw[cwire] (4.98,\rd+0.15) -- (4.98,\rb-0.15);
+\draw[cwire] (4.98,\rb+0.15) -- (4.98,\ra-0.15);
+\foreach \y in {\ra,\rb,\rd}
+  \node[cond, minimum width=6.2mm, minimum height=3.0mm] at (4.98,\y)
+    {$R_y^{(r)}$};
 
-\draw[arr] (6.10,\wsys) -- ++(0.24,0);
-\node[anchor=west, inner sep=1pt] at (6.38,\wsys) {$\rho^{c}_{t+1/T}$};
+\draw[arr] (5.86,\by+0.49) -- ++(0.20,0);
+\node[anchor=west, inner sep=1pt, font=\tiny] at (6.10,\by+0.49)
+  {$\rho^{c}_{t+1/T}$};
 
 % -- outer loop
-\draw[line width=0.4pt, black!55] (5.96,\wsys+0.17) -- (5.96,\by+1.06);
-\draw[line width=0.4pt, black!55] (1.30,\by+1.06) -- (1.30,\wsys+0.17);
-\draw[arr, black!55] (5.96,\by+1.06)
+\draw[line width=0.4pt, black!55] (5.72,\ra+0.22) -- (5.72,\by+1.58);
+\draw[line width=0.4pt, black!55] (1.26,\by+1.58) -- (1.26,\ra+0.22);
+\draw[arr, black!55] (5.72,\by+1.58)
   -- node[tag, above, inner sep=1.2pt, text=black!60] {repeat $T$ steps}
-  (1.30,\by+1.06);
+  (1.26,\by+1.58);
 
 % -- the conditioning: one shared set of angles
-\node[anchor=north west, inner sep=0pt] at (1.44,\by-0.60)
+\node[anchor=north west, inner sep=0pt] at (1.42,\by-0.74)
   {$\underbrace{\theta_{l,q}}_{\text{\tiny base}}
     +\underbrace{\textcolor{ccqfm}{w_{l,q}\,t}}_{\text{\tiny flow time}}
     +\underbrace{\textcolor{ccqfm}{e_{c,l,q}}}_{\text{\tiny class}}$};
-\node[tag, anchor=north west, text=ccqfm, align=left] at (4.32,\by-0.62)
+\node[tag, anchor=north west, text=ccqfm, align=left] at (4.30,\by-0.76)
   {$t$ and $c$ enter the \emph{same}\\306 angles: one circuit for\\
    every step of every class};
 \end{tikzpicture}

@@ -129,9 +129,11 @@ measurement shots.
 \caption{CQFM. (a)~Encoding: CSP components, the $K$ most
 class-discriminative rFFT bins per component, and their magnitudes as
 a nonnegative 64-dim amplitude vector. (b)~One flow step: $L$ layers
-of $R_y$ and ring-$CR_y$ act on the six system qubits and one ancilla;
-measuring the ancilla yields $r$, which selects an $R_y$ correction on
-the system, making the step a channel rather than a unitary. The
+of $R_y$ and ring-$CR_y$ act on the six system qubits $q_1\dots q_6$
+and one ancilla $a$; the $CR_y$ entanglers form a ring, closed by
+$a\!\to\!q_1$ (elided couplings shown as $\vdots$). Measuring the
+ancilla yields $r$, which selects an $R_y$ correction on every system
+qubit, making the step a channel rather than a unitary. The
 rotation angles carry both the flow time $t$ and the class $c$, so one
 306-parameter circuit realizes all $T$ steps of all four classes.}
 \label{fig:method}
