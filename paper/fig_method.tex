@@ -10,6 +10,8 @@
   arr/.style={-{Stealth[length=1.5mm,width=1.1mm]}, line width=0.45pt, black!75},
   tag/.style={font=\tiny, text=black!60, inner sep=1pt},
   panel/.style={font=\scriptsize\bfseries},
+  stp/.style={draw=black!55, line width=0.4pt, minimum width=4.6mm,
+              minimum height=4.0mm, inner sep=0pt, font=\tiny},
 ]
 
 %% ================================================================ panel (a)
@@ -133,4 +135,48 @@
 \node[tag, anchor=north west, text=ccqfm, align=left] at (4.30,\by-0.76)
   {$t$ and $c$ enter the \emph{same}\\306 angles: one circuit for\\
    every step of every class};
+%% ================================================================ panel (c)
+%% what changes relative to noise-initialized quantum diffusion.
+\def\cy{-4.46}
+\node[panel, anchor=west] at (-0.10,\cy-0.08) {(c)};
+
+\def\qa{\cy+0.24}
+\def\qb{\cy-0.36}
+
+\node[tag, anchor=east, text=cquddpm!85!black] at (1.12,\qa) {QuDDPM};
+\node[tag, anchor=east, text=ccqfm!85!black]   at (1.12,\qb) {CQFM};
+
+% sources: Haar scatter vs four class clusters
+\begin{scope}[shift={(1.40,\qa)}]
+  \draw[draw=black!35, line width=0.35pt, fill=black!3] (0,0) circle (0.21);
+  \foreach \x/\y in {-.12/.09, .03/.14, .13/-.02, -.07/-.12, .09/.07,
+                     -.15/-.04, .00/-.07, .14/.09}
+    \fill[black!55] (\x,\y) circle (0.018);
+\end{scope}
+\begin{scope}[shift={(1.40,\qb)}]
+  \draw[draw=black!35, line width=0.35pt, fill=black!3] (0,0) circle (0.21);
+  \foreach \cx/\vy/\c in {-.09/.09/ccqfm, .09/.09/cquddpm,
+                          -.09/-.09/cprior, .09/-.09/chaar}
+    \foreach \dx/\dy in {-.025/.015, .022/.025, .008/-.022}
+      \fill[\c] ({\cx+\dx},{\vy+\dy}) circle (0.017);
+\end{scope}
+
+% chains: a new angle set every step vs one shared set
+\foreach \lb/\x/\sh in {{$\theta_1$}/2.02/16, {$\theta_2$}/2.54/36,
+                        {$\theta_3$}/3.06/56, {$\theta_T$}/4.02/76}
+  \node[stp, fill=cquddpm!\sh!white] at (\x,\qa) {\lb};
+\node[font=\tiny] at (3.54,\qa) {$\cdots$};
+\foreach \x in {2.02, 2.54, 3.06, 4.02}
+  \node[stp, fill=ccqfm!24!white, draw=ccqfm!70] at (\x,\qb) {$\theta$};
+\node[font=\tiny] at (3.54,\qb) {$\cdots$};
+
+\foreach \y in {\qa,\qb} {
+  \draw[arr] (1.63,\y) -- (1.78,\y);
+  \foreach \a/\b in {2.02/2.54, 2.54/3.06} \draw[arr] ({\a+0.24},\y) -- ({\b-0.24},\y);
+}
+
+\node[tag, anchor=west, align=left, text=cquddpm!85!black] at (4.34,\qa)
+  {$3360$: a new set every step,\\and a separate model per class};
+\node[tag, anchor=west, align=left, text=ccqfm!85!black] at (4.34,\qb)
+  {$306$: the same set at every\\step and for every class};
 \end{tikzpicture}

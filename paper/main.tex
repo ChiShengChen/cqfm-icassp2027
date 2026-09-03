@@ -127,15 +127,13 @@ measurement shots.
 \centering
 \input{fig_method}
 \caption{CQFM. (a)~Encoding: CSP components, the $K$ most
-class-discriminative rFFT bins per component, and their magnitudes as
-a nonnegative 64-dim amplitude vector. (b)~One flow step: $L$ layers
-of $R_y$ and ring-$CR_y$ act on the six system qubits $q_1\dots q_6$
-and one ancilla $a$; the $CR_y$ entanglers form a ring, closed by
-$a\!\to\!q_1$ (elided couplings shown as $\vdots$). Measuring the
-ancilla yields $r$, which selects an $R_y$ correction on every system
-qubit, making the step a channel rather than a unitary. The
-rotation angles carry both the flow time $t$ and the class $c$, so one
-306-parameter circuit realizes all $T$ steps of all four classes.}
+class-discriminative rFFT bins per component, their magnitudes forming
+a nonnegative 64-dim amplitude vector. (b)~One flow step on six system
+qubits and an ancilla: $L$ layers of $R_y$ and ring-$CR_y$ (a ring
+closed by $a\!\to\!q_1$; $\vdots$ marks elided couplings), then the
+ancilla is measured and $r$ selects an $R_y$ correction, making the
+step a channel. (c)~QuDDPM instead starts at a Haar state, with a fresh angle set per
+step and per class ($3360$).}
 \label{fig:method}
 \end{figure}
 
@@ -223,7 +221,8 @@ $N$-shot subset. Baselines: no augmentation; the informative prior
 alone (no transport); CQFM with a Haar prior (prior-swap ablation,
 identical circuit and budget); the \emph{official} QuDDPM
 implementation \cite{zhang2024quddpm} (per-class models, $T{=}10$,
-$L{=}6$, 3360 parameters total vs.~CQFM's 306); and \emph{classical
+$L{=}6$, 3360 parameters total vs.~CQFM's 306;
+Fig.~\ref{fig:method}c); and \emph{classical
 conditional generators in the identical feature space}: a
 class-conditional Ledoit-Wolf Gaussian, a conditional VAE, and
 classical conditional flow matching \cite{lipman2023flow,
@@ -316,10 +315,9 @@ classical model's favor.
 subject by CQFM accuracy---seed 0). Top: class-mean spectra; a model
 reproduces class structure if its four curves separate as the real
 ones do. Bottom: 15 generated samples of class 1 (colour) over 15
-real ones (grey). Every informative-prior model, quantum or classical,
-reproduces the CSP spectral envelope and its class structure, while
-noise-initialized QuDDPM produces flat spectra---this is what a C2ST
-of 0.98 looks like.}
+real ones (grey). Every informative-prior model reproduces the CSP
+envelope and its class structure; noise-initialized QuDDPM produces
+flat spectra---a C2ST of 0.98.}
 \label{fig:samples}
 \end{figure*}
 
@@ -346,9 +344,9 @@ points.
 information is removed from the prior, the prior alone drops to
 chance TSTR, while CQFM recovers class structure through its
 conditioning. (b) Tuned classical FM sweep at $\alpha{=}1$ (best of
-four hyperparameter settings per budget). CQFM's 306 parameters fall
-between the 198- and 332-parameter classical models (shaded) and it
-beats both; classical FM catches up at about twice the size.}
+four settings per budget). CQFM's 306 parameters fall between the
+198- and 332-parameter classical models (shaded) and beat both;
+classical FM catches up at about twice the size.}
 \label{fig:prior}
 \end{figure}
 

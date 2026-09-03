@@ -56,15 +56,18 @@ differentiable without sampling.
 
 ### How that differs from noise-initialized quantum diffusion
 
+Panel (c) above is the short version. The full contrast:
+
 ![CQFM vs QuDDPM](assets/fig_compare.png)
 
 The official QuDDPM we compare against trains a **fresh parameter set for
 every one of the `T` steps**, and a whole separate model **per class** —
-4 × 10 × 84 = 3360 parameters against CQFM's 306. It also starts every chain
-at a Haar-random state, and its output is complex, so generation ends with a
-global-phase alignment that discards ~42% of the state's energy. CQFM's
-real-orthogonal circuit with nonnegative amplitudes has nothing to discard:
-`v_j = √p_j` straight off the counts.
+4 × 10 × 84 = 3360 parameters against CQFM's 306. Its entanglers are fixed
+brickwork `CZ` gates, so none of that budget buys adaptive coupling. It also
+starts every chain at a Haar-random state, and its output is complex, so
+generation ends with a global-phase alignment that discards ~42% of the
+state's energy. CQFM's real-orthogonal circuit with nonnegative amplitudes
+has nothing to discard: `v_j = √p_j` straight off the counts.
 
 This is the parameter-efficiency claim in one picture, and it is why the
 depth sweep matters — a 2-layer CQFM still beats an 8-layer QuDDPM.
