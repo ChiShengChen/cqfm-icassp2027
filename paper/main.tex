@@ -46,9 +46,10 @@ measurement layers with optimal-transport pairing of interpolants,
 and the real-amplitude circuit is designed together with a
 nonnegative spectral-magnitude embedding, so that generated states
 can be read out from computational-basis samples without tomography.
-To our knowledge, CQFM is the first quantum flow-matching model for
-classical signal generation and the first quantum generative
-augmentation method for EEG. On BCI Competition IV-2a with few
+To our knowledge CQFM is the first \emph{conditional} quantum
+flow-matching model---QFM as published carries one source ensemble to
+one target, with no mechanism for class conditioning---and the first
+quantum generative augmentation method for EEG. On BCI Competition IV-2a with few
 labels, CQFM improves downstream classification over no augmentation
 ($+2.5$ points, 9/9 subjects) and over the official noise-initialized
 QuDDPM baseline ($+5.1$ points, 9/9), and performs on par with tuned
@@ -87,21 +88,28 @@ matching \cite{lipman2023flow} to quantum ensembles: a circuit of
 alternating unitary and partly-measured layers interpolates between
 two \emph{arbitrary} density matrices. So far QFM has only been
 applied to quantum systems themselves, for example Ising thermal
-states and Jarzynski estimates. Its key property for our purposes is
-that the source ensemble does not have to be Haar-random.
-Noise-initialized generative models do not use this freedom. In the
-low-label setting, one can instead build a compact class-conditional
-prior from the few labeled trials and ask the circuit to learn only
-the remaining transport.
+states and Jarzynski estimates, and it is \emph{unconditional}: one
+trained circuit carries one source ensemble to one target, so
+generating labelled data would need a separate model per class.
 
-\textbf{Contributions.} (i)~\emph{The CQFM model}
-(Sec.~\ref{sec:method}). A single variational circuit, conditioned on
-flow time and class label, realizes all transport steps of all
-classes. Its measurement layers are trained end-to-end with a
-differentiable branch-averaged fidelity loss and minibatch-OT-paired
-interpolants. To our knowledge this is the first quantum
-flow-matching model for classical signal generation and the first
-quantum generative augmentation method for EEG. (ii)~\emph{Encoding
+Two things are therefore missing for our purpose. The first is a
+conditioning mechanism. The second is that QFM's source ensemble does
+not have to be Haar-random---the freedom that noise-initialized
+generative models leave unused. In the low-label setting we can build
+a compact class-conditional prior from the few labeled trials and ask
+a single conditioned circuit to learn only the remaining transport.
+
+\textbf{Contributions.} (i)~\emph{A conditional QFM model}
+(Sec.~\ref{sec:method}). QFM as published has no conditioning
+mechanism: one trained circuit carries one ensemble to one target.
+CQFM folds the flow time and the class label into the same rotation
+angles, so a single 306-parameter circuit realizes every transport
+step of every class. Its measurement layers are trained end-to-end
+with a differentiable branch-averaged fidelity loss and
+minibatch-OT-paired interpolants. To our knowledge this is the first
+\emph{conditional} quantum flow-matching model, the first applied to
+classical signals, and the first quantum generative augmentation
+method for EEG. (ii)~\emph{Encoding
 design} (Sec.~\ref{ssec:encoding}). A real-orthogonal ansatz is
 paired with a nonnegative spectral-magnitude amplitude embedding and
 class-discriminative bin selection, so generated states can be read
