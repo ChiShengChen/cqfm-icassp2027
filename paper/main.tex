@@ -394,10 +394,11 @@ already exist \cite{qcganecg2023,hqdcgan2024,kritopoulos2026quantum},
 and to raw-signal generation are natural next steps.
 
 \section{Conclusion}
-CQFM applies the main freedom of quantum flow matching, the free
-choice of source ensemble, to data-scarce signal augmentation: a
-single shared circuit with measured ancillas is trained to transport
-a class-conditional prior instead of noise. On BCI IV-2a this gives
+CQFM adds class conditioning to quantum flow matching and uses its
+main freedom, the free choice of source ensemble, for data-scarce
+signal augmentation: a single shared circuit with measured ancillas,
+conditioned on flow time and class, is trained to transport a
+class-conditional prior instead of noise. On BCI IV-2a this gives
 consistent downstream gains over no augmentation and large,
 uniformly significant advantages over noise-initialized quantum
 diffusion, at a fraction of the circuit depth and training cost.

@@ -2,7 +2,8 @@
 
 # CQFM — Conditional Quantum Flow Matching
 
-**Start the flow at a class-conditional prior, not at noise.**
+**A conditional quantum flow-matching model — and it starts the flow at a
+class-conditional prior, not at noise.**
 
 Code, results, and paper sources for
 *"Conditional Quantum Flow Matching for Data-Scarce Physiological Signal Augmentation"*
@@ -21,10 +22,12 @@ Code, results, and paper sources for
 
 ## The point, in one figure
 
-Quantum generative models for classical signals all start their transport
-from uninformative noise. Quantum flow matching can interpolate between
-*arbitrary* density matrices — so we start it somewhere that already knows
-something.
+Quantum flow matching interpolates between *arbitrary* density matrices,
+but as published it is unconditional — one trained circuit carries one
+ensemble to one target, so labelled data would need a model per class. We
+add conditioning, and then spend the "arbitrary source" freedom that
+noise-initialized quantum generative models leave on the table: the flow
+starts somewhere that already knows something.
 
 ![what the models generate](assets/fig_samples.png)
 
