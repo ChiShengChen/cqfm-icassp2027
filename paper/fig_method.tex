@@ -75,8 +75,9 @@
 \node[anchor=east, inner sep=0pt, text=cprior, font=\tiny] at (0.62,\by+0.49)
   {$\rho^{c}_{\mathrm{prior}}$};
 \node[anchor=east, inner sep=0pt, font=\tiny] at (0.62,\re) {$|0\rangle$};
+% bottom-to-top: the brace tip points left, toward the label
 \draw[decorate, decoration={brace, amplitude=1.4pt}, line width=0.3pt, cprior]
-  (0.70,\ra+0.05) -- (0.70,\rd-0.05);
+  (0.70,\rd-0.05) -- (0.70,\ra+0.05);
 
 \foreach \y in {\ra,\rb,\rd} \draw[wire] (1.12,\y) -- (5.86,\y);
 \draw[wire] (1.12,\re) -- (3.86,\re);
