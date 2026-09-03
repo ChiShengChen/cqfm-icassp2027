@@ -1,37 +1,120 @@
-% Fig. 1 — CQFM method schematic. Pure TikZ.
+% Fig. 1 -- CQFM method schematic. Pure TikZ (no quantikz dependency).
+% (a) encoding pipeline, (b) one flow step drawn as a quantum circuit.
 \begin{tikzpicture}[
   font=\scriptsize,
-  box/.style={draw=black!55, rounded corners=2pt, fill=black!4, align=center,
-              inner sep=3pt, minimum height=7.5mm},
-  hbox/.style={box, draw=ccqfm!70, fill=ccqfm!8},
-  ell/.style={draw, ellipse, align=center, inner sep=1.5pt},
-  arr/.style={->, >=Stealth, black!60, line width=0.6pt},
-  lbl/.style={font=\tiny, text=black!55},
+  wire/.style={line width=0.45pt, black},
+  gate/.style={draw, line width=0.5pt, fill=white, inner sep=0pt,
+               minimum height=4.4mm, minimum width=6.8mm, font=\scriptsize},
+  cond/.style={gate, draw=ccqfm, line width=0.65pt},
+  cwire/.style={line width=0.3pt, black, double, double distance=0.65pt},
+  arr/.style={-{Stealth[length=1.5mm,width=1.1mm]}, line width=0.45pt, black!75},
+  tag/.style={font=\tiny, text=black!60, inner sep=1pt},
+  panel/.style={font=\scriptsize\bfseries},
 ]
-% row 1: encoding
-\node[box] (trial) {EEG trial\\$22\times562$};
-\node[box, right=4mm of trial] (csp) {CSP\\4 comps};
-\node[box, right=4mm of csp] (bins) {top-16 bins/comp\\($F$-score) $|F|$};
-\node[hbox, right=4mm of bins] (psi) {$|\psi(v)\rangle$\\6 qubits};
-\draw[arr] (trial) -- (csp);
-\draw[arr] (csp) -- (bins);
-\draw[arr] (bins) -- (psi);
-\node[lbl, anchor=north west] at ([yshift=-1mm]trial.south west)
-  {\emph{encoding (fit on the $N$-shot subset only)}};
-% row 2: transport
-\node[ell, draw=cprior, fill=cprior!8, below=13mm of trial.south west, anchor=west,
-      xshift=0mm] (prior) {$\rho^c_{\mathrm{prior}}$\\class Gaussian};
-\node[hbox, right=5mm of prior, minimum width=37mm] (flow)
-  {\textcolor{ccqfm}{flow step $\times T$}\\
-   $R_y$ / ring-$CR_y$ ($L$ layers)\\
-   ancilla measure $\rightarrow$ cond.\ $R_y$\\
-   angles: $\theta + w\,t + e_c$};
-\node[ell, draw=ccqfm, fill=ccqfm!8, right=5mm of flow] (target) {target class\\ensemble};
-\draw[arr] (prior) -- (flow);
-\draw[arr] (flow) -- (target);
-\draw[arr] ([yshift=-1mm]bins.south) to[out=-90, in=90] node[lbl, right, pos=0.45, align=left]
-  {interpolant targets $x_t$ (OT-paired),\\
-   loss $\sum_r p_r(1-\langle\psi_r|\psi_{\mathrm{tgt}}\rangle^2)$} (flow.north);
-\node[lbl, anchor=north west] at ([yshift=-1.5mm]prior.south west)
-  {\emph{conditioning: flow time $t$ and class $c$ in a single shared circuit}};
+
+%% ================================================================ panel (a)
+\def\ay{0}
+\node[panel, anchor=west] at (-0.10,\ay+0.54) {(a)};
+
+% -- EEG traces
+\begin{scope}[shift={(0.44,\ay)}]
+  \foreach \i in {0,1,2}
+    \draw[line width=0.3pt, black!75, decorate,
+          decoration={random steps, segment length=1.15pt, amplitude=0.42pt}]
+      (0,{0.46-0.15*\i}) -- ++(0.68,0);
+  \node[tag, anchor=north] at (0.34,0.07) {EEG trial};
+\end{scope}
+
+\draw[arr] (1.24,\ay+0.31) -- node[tag, above, inner sep=0.8pt] {CSP} ++(0.56,0);
+
+% -- spectrum, class-discriminative bins picked out
+\begin{scope}[shift={(1.96,\ay+0.12)}]
+  \foreach \i/\h/\s in {0/.10/0, 1/.19/0, 2/.13/1, 3/.32/1, 4/.22/0,
+                        5/.11/0, 6/.27/1, 7/.09/0}
+    \draw[line width=0.95pt, color={\ifnum\s=1 ccqfm\else black!28\fi}]
+      ({0.074*\i},0) -- ++(0,\h);
+  \draw[line width=0.3pt, black!45] (-0.04,0) -- (0.60,0);
+  \node[tag, anchor=north, text=ccqfm, align=center] at (0.28,-0.01)
+    {top-$K$ bins\\by $F$-score};
+\end{scope}
+
+\draw[arr] (2.70,\ay+0.31) -- node[tag, above, inner sep=0.8pt] {$|\cdot|$} ++(0.50,0);
+
+% -- amplitude vector as a strip
+\begin{scope}[shift={(3.32,\ay+0.19)}]
+  \foreach \i/\v in {0/22, 1/58, 2/34, 3/78, 4/45, 5/16, 6/62, 7/29,
+                     8/70, 9/38, 10/13, 11/52}
+    \fill[ccqfm!\v!white, draw=black!35, line width=0.2pt]
+      ({0.088*\i},0) rectangle ++(0.088,0.24);
+  \node[tag, anchor=north] at (0.53,-0.01) {$v\in\mathbb{R}^{64}_{\ge 0}$};
+\end{scope}
+
+\draw[arr] (4.46,\ay+0.31) -- ++(0.48,0);
+\node[anchor=west, inner sep=0pt] at (5.00,\ay+0.31) {$|\psi(v)\rangle$};
+\node[tag, anchor=north] at (5.36,\ay+0.11) {6 qubits};
+
+\node[tag, anchor=north west, text=black!55] at (0.36,\ay-0.30)
+  {encoder fit on the $N$-shot subset only; $v\ge 0$, so readout needs no
+   tomography};
+
+%% ================================================================ panel (b)
+\def\by{-1.90}
+\node[panel, anchor=west] at (-0.10,\by+1.06) {(b)};
+
+\def\wsys{\by+0.44}
+\def\wanc{\by-0.24}
+
+% -- inputs
+\node[anchor=east, inner sep=1pt, text=cprior] at (1.06,\wsys)
+  {$\rho^{c}_{\mathrm{prior}}$};
+\node[anchor=east, inner sep=1pt] at (1.06,\wanc) {$|0\rangle$};
+
+% -- wires
+\draw[wire] (1.14,\wsys) -- (6.10,\wsys);
+\draw[wire] (1.14,\wanc) -- (4.02,\wanc);
+\draw[line width=0.4pt] (1.30,\wsys-0.07) -- ++(0.09,0.14);
+\node[font=\tiny, anchor=south, inner sep=0.5pt] at (1.345,\wsys+0.045) {6};
+
+% -- L repeated layers
+\node[gate, minimum width=7.0mm] (ry1) at (1.88,\wsys) {$R_y$};
+\node[gate, minimum width=7.0mm] (ry2) at (1.88,\wanc) {$R_y$};
+\node[gate, minimum width=13.0mm, minimum height=10.6mm] (ent) at (3.02,\by+0.10)
+  {ring-$CR_y$};
+\begin{scope}[on background layer]
+  \draw[draw=black!45, line width=0.4pt, dash pattern=on 1.2pt off 1.0pt]
+    (1.44,\by-0.52) rectangle (3.78,\by+0.72);
+\end{scope}
+\node[tag, anchor=south east, text=black!65] at (3.76,\by+0.74) {$\times\,L$};
+
+% -- measure the ancilla, condition an R_y on the outcome
+\node[gate, minimum width=5.6mm] (mz) at (4.30,\wanc) {};
+\draw[line width=0.35pt] ([xshift=-1.5mm,yshift=-0.75mm]mz.center)
+  arc[start angle=180, end angle=0, radius=1.5mm];
+\draw[line width=0.35pt, -{Stealth[length=0.9mm,width=0.7mm]}]
+  ([yshift=-0.75mm]mz.center) -- ++(1.1mm,1.6mm);
+\draw[wire] (4.02,\wanc) -- (mz.west);
+
+\draw[cwire] (mz.east) -- (5.24,\wanc) -- (5.24,\wsys-0.22);
+\node[tag, anchor=south, text=black!65, inner sep=1.6pt] at (4.78,\wanc+0.01)
+  {$r$};
+\node[cond, minimum width=9.4mm] (cr) at (5.24,\wsys) {$R_y(\vartheta^{(r)})$};
+
+\draw[arr] (6.10,\wsys) -- ++(0.24,0);
+\node[anchor=west, inner sep=1pt] at (6.38,\wsys) {$\rho^{c}_{t+1/T}$};
+
+% -- outer loop
+\draw[line width=0.4pt, black!55] (5.96,\wsys+0.17) -- (5.96,\by+1.06);
+\draw[line width=0.4pt, black!55] (1.30,\by+1.06) -- (1.30,\wsys+0.17);
+\draw[arr, black!55] (5.96,\by+1.06)
+  -- node[tag, above, inner sep=1.2pt, text=black!60] {repeat $T$ steps}
+  (1.30,\by+1.06);
+
+% -- the conditioning: one shared set of angles
+\node[anchor=north west, inner sep=0pt] at (1.44,\by-0.60)
+  {$\underbrace{\theta_{l,q}}_{\text{\tiny base}}
+    +\underbrace{\textcolor{ccqfm}{w_{l,q}\,t}}_{\text{\tiny flow time}}
+    +\underbrace{\textcolor{ccqfm}{e_{c,l,q}}}_{\text{\tiny class}}$};
+\node[tag, anchor=north west, text=ccqfm, align=left] at (4.32,\by-0.62)
+  {$t$ and $c$ enter the \emph{same}\\306 angles: one circuit for\\
+   every step of every class};
 \end{tikzpicture}

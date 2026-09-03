@@ -6,7 +6,7 @@
 \usepackage{spconf,amsmath,amssymb,graphicx,booktabs,multirow,url}
 \usepackage{tikz,pgfplots}
 \pgfplotsset{compat=1.16}
-\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,decorations.pathmorphing,calc,fit,backgrounds}
 % Okabe–Ito (CVD-safe) series colors, consistent across all figures
 \definecolor{ccqfm}{HTML}{0072B2}
 \definecolor{cprior}{HTML}{009E73}
@@ -126,11 +126,14 @@ measurement shots.
 \begin{figure}[t]
 \centering
 \input{fig_method}
-\caption{CQFM. Top: trials are encoded as nonnegative amplitude vectors
-of class-discriminative CSP spectral magnitudes (fit on the labeled
-subset only). Bottom: a single measurement-conditioned circuit,
-conditioned on flow time $t$ and class $c$, transports the
-class-conditional Gaussian prior to the data ensemble.}
+\caption{CQFM. (a)~Encoding: CSP components, the $K$ most
+class-discriminative rFFT bins per component, and their magnitudes as
+a nonnegative 64-dim amplitude vector. (b)~One flow step: $L$ layers
+of $R_y$ and ring-$CR_y$ act on the six system qubits and one ancilla;
+measuring the ancilla yields $r$, which selects an $R_y$ correction on
+the system, making the step a channel rather than a unitary. The
+rotation angles carry both the flow time $t$ and the class $c$, so one
+306-parameter circuit realizes all $T$ steps of all four classes.}
 \label{fig:method}
 \end{figure}
 
