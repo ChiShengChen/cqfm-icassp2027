@@ -31,15 +31,25 @@ add conditioning, and then spend the "arbitrary source" freedom that
 noise-initialized quantum generative models leave on the table: the flow
 starts somewhere that already knows something.
 
-A 2-D PCA view of the 64-dim encoding. Grey is the cloud of real held-out
-trials. **QuDDPM starts at a Haar-random state, 4.8σ away, and ten steps of
-violent motion never close the gap** — the orange tangle is its trajectory
-tails. **CQFM starts 0.6σ from the real centroid**, already inside the
-cloud, and stays.
+**(a) is the idea, (b) is the measurement**, animated together.
 
-> ⚠️ The first two components carry only 27% of the variance, so this is a
-> schematic. It is fair for the claim it makes — on-manifold vs
-> off-manifold, a 4.8σ gap that survives any projection, and C2ST 1.000 vs
+The cartoon on the left is the intuition: a data manifold with the four
+(heavily overlapping) classes on it, a Haar-noise region far away carrying
+no class information, and the class-conditional prior sitting on the
+manifold's edge. On the right is the same story in the actual data — a 2-D
+PCA view of the 64-dim encoding, real held-out trials in grey, both
+generators' samples moving with fading trajectory tails.
+
+**QuDDPM starts at a Haar-random state, 4.8σ away, and ten steps of violent
+motion never close the gap** — the orange tangle is its trajectory tails.
+**CQFM starts 0.6σ from the real centroid**, already inside the cloud, and
+stays. The cartoon is drawn to match those numbers, not to flatter: the
+orange token wanders and never arrives because its measured net
+displacement over ten steps equals a single step's.
+
+> ⚠️ The first two components carry only 27% of the variance, so (b) is a
+> projection, not a faithful metric embedding. It is fair for the claim it
+> makes — on-manifold vs off-manifold, a 4.8σ gap, backed by C2ST 1.000 vs
 > 0.81 in the full 64 dimensions. It is **not** fair for reading off class
 > structure: the four class centroids sit only 0.62σ apart here, so the
 > classes overlap heavily in 2-D. See [`flow.gif`](#watch-the-transport-run)
