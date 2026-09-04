@@ -1,23 +1,36 @@
 """Side-by-side animation: QuDDPM's chain vs CQFM's (README asset).
 
-Both models take T=10 steps to reach the same target ensemble, but they
-start in different places, and the animation is about what that costs.
+All three rows take T=10 steps to the same target ensemble; what differs
+is how much the starting point already knows.
 
-  row 1  QuDDPM (official)  -- starts at a Haar-random state. Its backward
-                               chain is replayed from t=T down to t=0.
-  row 2  CQFM               -- starts at the class-conditional prior and
-                               runs forward from t=0 to t=T.
+  row 1  QuDDPM (official)  -- Haar start, no class information. Its
+                               backward chain is replayed t=T down to t=0.
+  row 2  CQFM, alpha=1      -- class-agnostic prior, also no class
+                               information. This is the row that is
+                               information-matched to QuDDPM, and so the
+                               fair comparison: same handicap, both models
+                               have to build class structure themselves.
+  row 3  CQFM, alpha=0      -- class-conditional prior, the deployed
+                               setting. Starts on top of the data.
 
-Left column : class-mean spectra (dotted = real held-out class means), so
-              a model that reproduces class structure shows four separated
-              curves tracking the dotted ones.
-Right column: C2ST against the real held-out data, recomputed at every
-              step (0.5 = indistinguishable, 1.0 = trivially separable).
-              This is the same metric as Table 1 and Fig. 2 of the paper.
+Left column : eight individual generated trials of one class (colour) over
+              real held-out trials (grey). Individual samples, not class
+              means: the class means barely move for any of these, but the
+              samples tell the models apart immediately.
+Right column: C2ST against real held-out data, recomputed at every step
+              (0.5 = indistinguishable, 1.0 = trivially separable). Same
+              metric as Table 1 and Fig. 2 of the paper.
+
+Two numbers are printed that the picture cannot show directly. The
+per-step movement says how far a sample travels each step; the coherence
+ratio (net displacement / mean per-step displacement, max T) says whether
+those steps agreed. QuDDPM scores ~1: it moves violently and the steps
+cancel, a random walk. CQFM scores ~9-10: it moves little, but every step
+pushes the same way.
 
 Unlike flow.gif, this one plots raw amplitudes rather than class
-deviations: the thing being shown is that QuDDPM's spectra stay flat and
-structureless, which is a raw-amplitude difference, not a subtle one.
+deviations: QuDDPM's spectra stay flat and structureless, which is a
+raw-amplitude difference, not a subtle one.
 
 Subject S9 (median subject by CQFM accuracy), seed 0, N=25.
 
@@ -119,7 +132,9 @@ else:
 
 if not CQFM_CACHE.exists():
     sys.exit("missing %s -- run make_anim_flow.py first" % CQFM_CACHE)
-cq = np.load(CQFM_CACHE)["traj0"]          # alpha=0, forward: index 0 -> T
+_c = np.load(CQFM_CACHE)
+cq = _c["traj0"]        # alpha=0, informative prior,   forward 0 -> T
+cq1 = _c["traj1"]       # alpha=1, class-agnostic prior, forward 0 -> T
 
 # QuDDPM's backward chain runs t=T (noise) down to t=0 (data); replay it so
 # that frame k is "k steps of generation done" for both models.
@@ -127,9 +142,8 @@ qd = qd[::-1]
 
 print("scoring C2ST at every step ...", flush=True)
 c2_qd = [cc.c2st(qd[k], yg, Vte, yte, seed=0) for k in range(T + 1)]
+c2_c1 = [cc.c2st(cq1[k], yg, Vte, yte, seed=0) for k in range(T + 1)]
 c2_cq = [cc.c2st(cq[k], yg, Vte, yte, seed=0) for k in range(T + 1)]
-print("  QuDDPM %.3f -> %.3f | CQFM %.3f -> %.3f"
-      % (c2_qd[0], c2_qd[-1], c2_cq[0], c2_cq[-1]), flush=True)
 
 
 def step_move(traj):
@@ -137,9 +151,23 @@ def step_move(traj):
     return [0.0] + [float(np.linalg.norm(traj[k] - traj[k - 1], axis=1).mean())
                     for k in range(1, T + 1)]
 
-mv_qd, mv_cq = step_move(qd), step_move(cq)
-print("  per-step movement: QuDDPM %.3f | CQFM %.4f"
-      % (np.mean(mv_qd[1:]), np.mean(mv_cq[1:])), flush=True)
+
+def coherence(traj):
+    """Net displacement / mean per-step displacement, max T.
+
+    T means every step pushed the same way (directed transport); 1 means
+    the steps cancelled out (a random walk that goes nowhere).
+    """
+    mv = step_move(traj)
+    net = float(np.linalg.norm(traj[-1] - traj[0], axis=1).mean())
+    return net / (np.mean(mv[1:]) + 1e-12)
+
+mv_qd, mv_c1, mv_cq = step_move(qd), step_move(cq1), step_move(cq)
+for nm, mv, c2, tr in [("QuDDPM  ", mv_qd, c2_qd, qd),
+                       ("CQFM a=1", mv_c1, c2_c1, cq1),
+                       ("CQFM a=0", mv_cq, c2_cq, cq)]:
+    print("  %s step %.4f | C2ST %.3f -> %.3f | coherence %.2f / %d"
+          % (nm, np.mean(mv[1:]), c2[0], c2[-1], coherence(tr), T), flush=True)
 
 # Individual samples, not class means: the class means barely move for either
 # model, but QuDDPM's samples churn violently while CQFM's sit still. That
@@ -148,10 +176,15 @@ SHOW_C, NSHOW = 0, 8
 real_c = Vte[yte == SHOW_C][:14]
 sel = np.arange(SHOW_C * N_GEN, SHOW_C * N_GEN + NSHOW)
 
-fig, axes = plt.subplots(2, 2, figsize=(6.8, 4.0),
+fig, axes = plt.subplots(3, 2, figsize=(6.8, 5.5),
                          gridspec_kw={"width_ratios": [1.5, 1]})
-rows = [("QuDDPM (official) — starts at Haar noise", qd, c2_qd, mv_qd, "#D55E00"),
-        ("CQFM — starts at the class prior", cq, c2_cq, mv_cq, "#0072B2")]
+# First two rows are information-matched: neither start knows the class.
+rows = [("QuDDPM — Haar start, no class information",
+         qd, c2_qd, mv_qd, "#D55E00"),
+        ("CQFM — class-agnostic prior ($\\alpha$=1), no class information",
+         cq1, c2_c1, mv_c1, "#009E73"),
+        ("CQFM — class-conditional prior ($\\alpha$=0), the deployed setting",
+         cq, c2_cq, mv_cq, "#0072B2")]
 
 art = []
 for i, (label, traj, c2, mv, col) in enumerate(rows):
@@ -169,7 +202,7 @@ for i, (label, traj, c2, mv, col) in enumerate(rows):
     axL.set_title(label, fontsize=8.5, pad=4, color=col)
     mtxt = axL.text(0.975, 0.93, "", transform=axL.transAxes, ha="right",
                     va="top", fontsize=7, color=col)
-    if i == 1:
+    if i == 2:
         axL.set_xlabel("CSP component", fontsize=7.5)
     for s in ["top", "right"]:
         axL.spines[s].set_visible(False)
@@ -181,21 +214,23 @@ for i, (label, traj, c2, mv, col) in enumerate(rows):
     axR.set_xlim(-0.4, T + 0.4); axR.set_ylim(0.45, 1.03)
     axR.set_xticks([0, 5, 10]); axR.tick_params(labelsize=7)
     axR.set_ylabel("C2ST vs real", fontsize=7.5)
-    axR.set_title("how separable from real data", fontsize=8.5, pad=4)
-    if i == 1:
+    if i == 0:
+        axR.set_title("how separable from real data", fontsize=8.5, pad=4)
+    if i == 2:
         axR.set_xlabel("generation step", fontsize=7.5)
     axR.grid(axis="y", color="0.93", lw=0.5); axR.set_axisbelow(True)
     for s in ["top", "right"]:
         axR.spines[s].set_visible(False)
     art.append((lines, trace, mtxt, traj, c2, mv))
 
-step_txt = fig.text(0.5, 0.965, "", ha="center", fontsize=9.5, weight="bold")
+step_txt = fig.text(0.5, 0.976, "", ha="center", fontsize=9.5, weight="bold")
 handles = [Line2D([], [], color="0.75", lw=1.0, label="real trials"),
-           Line2D([], [], color="#D55E00", lw=1.2, label="QuDDPM samples"),
-           Line2D([], [], color="#0072B2", lw=1.2, label="CQFM samples")]
-fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
-           fontsize=7.5, bbox_to_anchor=(0.5, -0.005))
-fig.tight_layout(rect=[0, 0.045, 1, 0.945])
+           Line2D([], [], color="#D55E00", lw=1.2, label="QuDDPM"),
+           Line2D([], [], color="#009E73", lw=1.2, label="CQFM ($\\alpha$=1)"),
+           Line2D([], [], color="#0072B2", lw=1.2, label="CQFM ($\\alpha$=0)")]
+fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False,
+           fontsize=7.5, bbox_to_anchor=(0.5, -0.004))
+fig.tight_layout(rect=[0, 0.035, 1, 0.960])
 
 HOLD = 6
 

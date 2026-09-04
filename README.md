@@ -79,15 +79,21 @@ depth sweep matters — a 2-layer CQFM still beats an 8-layer QuDDPM.
 
 ![QuDDPM vs CQFM generation](assets/compare.gif)
 
-**How to read it.** Both models take ten steps to reach the same target
-ensemble, and the counter at the top is the step. *Left panels* — eight
-individual generated trials of class 1 (colour) drawn over fourteen real
-held-out trials (grey). The x-axis is the 64-dim encoding, four CSP
-components of 16 frequency bins each; the y-axis is amplitude. A model is
-doing well when its coloured traces sit inside the grey band. *Right
-panels* — the C2ST score after each step, with the 0.5 line marked.
-QuDDPM's chain is replayed from `t=T` (noise) down to `t=0` and CQFM's runs
-`t=0 → T`, so "step k" means k steps of generation done in both rows.
+**How to read it.** All three rows take ten steps to the same target, and
+the counter at the top is the step. *Left panels* — eight individual
+generated trials of class 1 (colour) drawn over fourteen real held-out
+trials (grey). The x-axis is the 64-dim encoding, four CSP components of 16
+frequency bins each; the y-axis is amplitude. A model is doing well when its
+coloured traces sit inside the grey band. *Right panels* — the C2ST score
+after each step, with the 0.5 line marked. QuDDPM's chain is replayed from
+`t=T` (noise) down to `t=0` and CQFM's runs `t=0 → T`, so "step k" means k
+steps of generation done in every row.
+
+The rows differ only in **how much the starting point already knows**, and
+the first two are deliberately matched: neither QuDDPM's Haar state nor
+CQFM's α=1 prior carries any class information, so both models have to build
+class structure themselves. That pairing is the fair comparison. The third
+row is the deployed setting, where the prior already knows the class.
 
 <details>
 <summary><b>What C2ST actually measures</b></summary>
@@ -114,22 +120,35 @@ model whose average spectrum looks plausible can still be caught.
 
 </details>
 
-**QuDDPM thrashes.** Its samples move `0.85` per step — on unit-norm
-vectors, where the maximum possible distance is 2, that is close to being
-resampled from scratch each time. Ten steps of that, and the spectra are
-still spiky noise that never finds the real envelope. C2ST stays pinned at
-`1.000`: a logistic regression separates its output from real data perfectly,
-at every single step.
+| | movement per step | coherence | C2ST |
+|---|---|---|---|
+| QuDDPM (Haar) | 0.853 | **1.0** / 10 | 1.000 → 1.000 |
+| CQFM (α=1) | 0.006 | **9.9** / 10 | 0.764 → **0.794** |
+| CQFM (α=0) | 0.001 | **9.2** / 10 | 0.807 → 0.813 |
 
-**CQFM barely moves.** Its samples shift `0.001` per step, ~800× less, and
-sit on the real traces from step 0. C2ST goes `0.807 → 0.813`.
+**Big motion is not progress.** QuDDPM's samples move `0.85` per step — on
+unit-norm vectors, where the maximum possible distance is 2, that is close
+to being resampled from scratch each time. But its *net* displacement after
+all ten steps is also `0.85`: the steps cancel. That is the coherence
+column — net displacement divided by mean per-step displacement, which
+would be 10 if every step pushed the same way and 1 for a random walk that
+goes nowhere. QuDDPM scores **1.0**. Ten steps of violent churn, zero net
+progress, and C2ST pinned at `1.000` the whole way: a logistic regression
+separates its output from real data perfectly at every single step.
 
-Note what that last number admits: at this operating point the transport is
-close to a no-op, and the honest reading is that **the prior did the work**.
-The paper says so out loud, and the α sweep in `flow.gif` above is where the
-circuit actually has to earn its keep. The comparison here is not "our
-transport is better than theirs" — it is that starting 0.85 away from the
-data and starting on top of it are not the same problem.
+**CQFM moves little, but every step agrees.** It scores **9.2–9.9 out of
+10** on coherence — near-perfectly directed transport, just small. Given the
+same handicap as QuDDPM (α=1, no class information at the start), it walks
+C2ST from `0.764` to `0.794` while QuDDPM never leaves `1.000`. That middle
+row is the only one where you can watch the circuit do work, and it is the
+one that answers whether the quantum transport does anything at all.
+
+**The bottom row is the honest caveat.** With a good prior the transport is
+close to a no-op (`0.807 → 0.813`) — **the prior did the work**, which the
+paper states plainly. The claim here is not "our transport beats theirs"; it
+is that starting 0.85 away from the data and starting on top of it are not
+the same problem, and that when CQFM *is* put at the same disadvantage, its
+steps still go somewhere.
 
 Regenerating this one needs the dataset and ~15 min to retrain QuDDPM
 (`python make_anim_compare.py`); the trajectory is then cached.
