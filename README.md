@@ -20,7 +20,9 @@ Code, results, and paper sources for
 
 ---
 
-## The point, in one figure
+## The point, in one animation
+
+![where the flow starts decides where it ends](assets/manifold.gif)
 
 Quantum flow matching interpolates between *arbitrary* density matrices,
 but as published it is unconditional — one trained circuit carries one
@@ -28,6 +30,22 @@ ensemble to one target, so labelled data would need a model per class. We
 add conditioning, and then spend the "arbitrary source" freedom that
 noise-initialized quantum generative models leave on the table: the flow
 starts somewhere that already knows something.
+
+A 2-D PCA view of the 64-dim encoding. Grey is the cloud of real held-out
+trials. **QuDDPM starts at a Haar-random state, 4.8σ away, and ten steps of
+violent motion never close the gap** — the orange tangle is its trajectory
+tails. **CQFM starts 0.6σ from the real centroid**, already inside the
+cloud, and stays.
+
+> ⚠️ The first two components carry only 27% of the variance, so this is a
+> schematic. It is fair for the claim it makes — on-manifold vs
+> off-manifold, a 4.8σ gap that survives any projection, and C2ST 1.000 vs
+> 0.81 in the full 64 dimensions. It is **not** fair for reading off class
+> structure: the four class centroids sit only 0.62σ apart here, so the
+> classes overlap heavily in 2-D. See [`flow.gif`](#watch-the-transport-run)
+> for that.
+
+### What that looks like in signal space
 
 ![what the models generate](assets/fig_samples.png)
 
@@ -325,8 +343,9 @@ src/
   tf_stub.py             see note below
   run_*.py               experiment runners
   make_fig_*.py          figure generation
-  make_anim_flow.py      flow.gif    (needs the dataset)
-  make_anim_compare.py   compare.gif (needs the dataset + ~15 min QuDDPM)
+  make_anim_flow.py      flow.gif     (needs the dataset)
+  make_anim_compare.py   compare.gif  (needs the dataset + ~15 min QuDDPM)
+  make_anim_manifold.py  manifold.gif (reuses the two caches above)
   cqfm_mvp*.py           the two failed variants described above
 results/                 committed summaries — enough to redraw everything
 paper/                   LaTeX sources and generated figures
