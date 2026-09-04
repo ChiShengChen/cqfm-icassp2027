@@ -72,6 +72,34 @@ has nothing to discard: `v_j = √p_j` straight off the counts.
 This is the parameter-efficiency claim in one picture, and it is why the
 depth sweep matters — a 2-layer CQFM still beats an 8-layer QuDDPM.
 
+#### Motion is not progress
+
+![QuDDPM vs CQFM generation](assets/compare.gif)
+
+Both models take ten steps to the same target. Left: eight individual
+generated trials of class 1 (colour) over real ones (grey). Right: C2ST
+against held-out data, recomputed at every step.
+
+**QuDDPM thrashes.** Its samples move `0.85` per step — on unit-norm
+vectors, where the maximum possible distance is 2, that is close to being
+resampled from scratch each time. Ten steps of that, and the spectra are
+still spiky noise that never finds the real envelope. C2ST stays pinned at
+`1.000`: a logistic regression separates its output from real data perfectly,
+at every single step.
+
+**CQFM barely moves.** Its samples shift `0.001` per step, ~800× less, and
+sit on the real traces from step 0. C2ST goes `0.807 → 0.813`.
+
+Note what that last number admits: at this operating point the transport is
+close to a no-op, and the honest reading is that **the prior did the work**.
+The paper says so out loud, and the α sweep in `flow.gif` above is where the
+circuit actually has to earn its keep. The comparison here is not "our
+transport is better than theirs" — it is that starting 0.85 away from the
+data and starting on top of it are not the same problem.
+
+Regenerating this one needs the dataset and ~15 min to retrain QuDDPM
+(`python make_anim_compare.py`); the trajectory is then cached.
+
 ### Watch the transport run
 
 ![flow animation](assets/flow.gif)
@@ -244,10 +272,12 @@ src/
   tf_stub.py             see note below
   run_*.py               experiment runners
   make_fig_*.py          figure generation
+  make_anim_flow.py      flow.gif    (needs the dataset)
+  make_anim_compare.py   compare.gif (needs the dataset + ~15 min QuDDPM)
   cqfm_mvp*.py           the two failed variants described above
 results/                 committed summaries — enough to redraw everything
 paper/                   LaTeX sources and generated figures
-assets/                  PNGs used by this README
+assets/                  PNGs and GIFs used by this README
 ```
 
 <details>

@@ -19,3 +19,4 @@ paper/*.blg
 paper/*.out
 paper/*.synctex.gz
 .anim_cache.npz
+.anim_cmp_cache.npz
