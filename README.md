@@ -34,7 +34,10 @@ starts somewhere that already knows something.
 Every model that starts from an informative prior — quantum or classical —
 reproduces the CSP spectral envelope and keeps the four classes apart.
 Noise-initialized QuDDPM produces flat, structureless spectra. That visible
-gap is the same thing the C2ST score measures (0.80 vs 0.98).
+gap is the same thing the C2ST score measures (0.80 vs 0.98) — how well a
+classifier can tell generated data from real, where 0.5 means it cannot and
+1.0 means it always can, so lower is better. It is defined properly
+[further down](#motion-is-not-progress).
 
 ## How it works
 
@@ -76,9 +79,40 @@ depth sweep matters — a 2-layer CQFM still beats an 8-layer QuDDPM.
 
 ![QuDDPM vs CQFM generation](assets/compare.gif)
 
-Both models take ten steps to the same target. Left: eight individual
-generated trials of class 1 (colour) over real ones (grey). Right: C2ST
-against held-out data, recomputed at every step.
+**How to read it.** Both models take ten steps to reach the same target
+ensemble, and the counter at the top is the step. *Left panels* — eight
+individual generated trials of class 1 (colour) drawn over fourteen real
+held-out trials (grey). The x-axis is the 64-dim encoding, four CSP
+components of 16 frequency bins each; the y-axis is amplitude. A model is
+doing well when its coloured traces sit inside the grey band. *Right
+panels* — the C2ST score after each step, with the 0.5 line marked.
+QuDDPM's chain is replayed from `t=T` (noise) down to `t=0` and CQFM's runs
+`t=0 → T`, so "step k" means k steps of generation done in both rows.
+
+<details>
+<summary><b>What C2ST actually measures</b></summary>
+
+<br>
+
+**Classifier two-sample test.** Pool the generated samples with an equal
+number of real ones, label each by which set it came from, and train a
+classifier to tell the two apart — here logistic regression scored by
+5-fold cross-validation, computed per class and averaged
+([`cqfm_core.py`](src/cqfm_core.py), `c2st`). The reported number is that
+classifier's accuracy:
+
+| C2ST | what it means |
+|---|---|
+| **0.5** | chance — nothing distinguishes generated from real. The ideal. |
+| **0.8** | separable, but the two sets genuinely overlap |
+| **1.0** | trivially separable — every generated sample is identifiably fake |
+
+**Lower is better.** It is a stricter test than comparing summary
+statistics: a generator can match every class mean and still score 1.0, if
+it gets the correlations between the 64 dimensions wrong. That is why a
+model whose average spectrum looks plausible can still be caught.
+
+</details>
 
 **QuDDPM thrashes.** Its samples move `0.85` per step — on unit-norm
 vectors, where the maximum possible distance is 2, that is close to being
