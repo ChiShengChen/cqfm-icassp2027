@@ -242,10 +242,9 @@ class-conditional Ledoit-Wolf Gaussian, a conditional VAE, and
 classical conditional flow matching \cite{lipman2023flow,
 tong2024improving} with an MLP velocity field at two budgets---332
 and 33k parameters---trained with the same prior, OT pairing, steps,
-and 10-step Euler sampling. Integer hidden widths cannot reproduce
-CQFM's 306 parameters exactly (width 1 gives 198, width 2 gives 332),
-so the $\alpha$ study below brackets CQFM from both sides instead of
-claiming an exact match. Metrics: augmented
+and 10-step Euler sampling. Integer hidden widths cannot hit 306
+exactly (width 1 gives 198, width 2 gives 332), so the $\alpha$ study
+below brackets CQFM from both sides. Metrics: augmented
 downstream accuracy of an MLP (real $N$ + 800 synthetic), C2ST
 \cite{lopezpaz2017c2st} real-vs-generated discriminability
 (logistic-regression 5-fold CV; 0.5 = indistinguishable), and
@@ -338,8 +337,8 @@ flat spectra---a C2ST of 0.98.}
 \textbf{Depth does not compensate for the prior (Fig.~\ref{fig:results}b).} Sweeping $L \in
 \{2,4,6,8\}$ (9 subjects, $N{=}25$, 3 seeds) leaves every method's
 C2ST and LSD flat, and a \emph{2-layer} CQFM still dominates an
-\emph{8-layer} QuDDPM (C2ST $-0.179$, win rate 1.0,
-$p{=}1.5\times10^{-8}$) at $17\times$ lower wall-clock training cost
+\emph{8-layer} QuDDPM (C2ST $-0.179$, 9/9 subjects, $p{=}.004$;
+per-configuration $p{=}1.5\times10^{-8}$) at $17\times$ lower training cost
 (57\,s vs.~981\,s). In this regime, generation quality depends on
 where the transport starts rather than on circuit capacity; once the
 prior is informative, shallow circuits are enough.
@@ -348,8 +347,7 @@ prior is informative, shallow circuits are enough.
 computational-basis samples (no tomography, by nonnegativity) at
 $N{=}25$: 4096 shots match exact readout (aug.\ acc.\ .411 vs.~.412),
 1024 shots are indistinguishable (.411), 256 shots cost 0.9 points;
-readout depolarizing noise of 1\% is negligible and 5\% costs 0.8
-points.
+readout depolarizing noise of 1\% costs 0.4 points and 5\% costs 0.7.
 
 \begin{figure}[t]
 \centering
@@ -380,15 +378,15 @@ hyperparameter settings per size (Fig.~\ref{fig:prior}b). Prior-only
 generation drops to chance TSTR (.241). CQFM, with 306 parameters,
 recovers .346 and beats tuned classical FM at \emph{both} budgets
 that bracket it: .261 at 198 parameters ($+8.5$ points, 9/9 subjects,
-$p{=}.004$) and .293 at 332 ($+5.3$ points, 8/9, $p{=}.008$). The
-comparison therefore does not rest on an exact size match. Tuned classical FM catches up at roughly twice the
-parameter count (.355 at 600 parameters) and stays around .37--.38
-after that, never significantly above CQFM. In short, the transport's
-conditioning is more expressive per parameter than a classical
-velocity field of the same size. This is an efficiency advantage at
-equal size rather than something classical models cannot do, and it
-matters most when per-class priors must be estimated from very few
-labels.
+$p{=}.004$) and .293 at 332 ($+5.3$ points, 8/9, $p{=}.008$).
+Tuned classical FM catches up at roughly twice the
+parameter count (.355 at 600 parameters) and plateaus at .37--.38,
+above CQFM's .346 but nominally significant at only one of the eight
+budgets ($p{=}.04$ at 2208), at none after correcting for eight. In short, the transport's
+conditioning is more expressive per parameter than a same-size
+classical velocity field---an efficiency advantage at equal size, not
+something classical models cannot do, and it matters most when
+per-class priors come from very few labels.
 
 \section{Limitations and outlook}
 At $6{+}1$ qubits the model can be simulated classically: each step
