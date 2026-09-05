@@ -1,7 +1,18 @@
-% ICASSP 2027 submission. spconf.sty = official IEEE SPS version (byte-identical
-% across recent ICASSP kits; re-verify against the 2027 kit once it is posted).
-% ICASSP review is SINGLE-BLIND: the author list MUST appear on the PDF and
-% match the online form (order included).
+% ICASSP 2027 submission.
+%
+% VERIFIED 2026-09-05 against the official kit
+% (cmsworkshops.com/ICASSP2027/papers/paper_kit.php):
+%   * spconf.sty and IEEEbib.bst in this directory are BYTE-IDENTICAL to the
+%     2027 kit's (md5 121ab5e3... and 9ff833f4...). No swap needed, despite
+%     the kit's warning not to reuse the ICASSP 2025 templates.
+%   * Page rule: "Up to 4 pages may contain technical content, figures, and
+%     references, while the 5th page may contain only references, funding
+%     acknowledgements, and a Compliance with Ethical Standards statement."
+%     Our layout matches exactly -- the ethics statement on p5 is allowed.
+%   * "ICASSP does not perform blind reviews, so be sure to include the
+%     author list in your submitted paper." Order must match the online form.
+%   * The official template also puts \vfill\pagebreak before the references,
+%     as we do.
 \documentclass{article}
 \usepackage{spconf,amsmath,amssymb,graphicx,booktabs,multirow,url}
 \usepackage{tikz,pgfplots}
@@ -18,11 +29,14 @@
 
 \title{Conditional Quantum Flow Matching for Data-Scarce Physiological Signal Augmentation}
 
-% TODO(author): fill in real name(s) and affiliation before submission —
-% ICASSP does not perform blind review. Use \twoauthors{...}{...}{...}{...}
-% for two affiliations.
-% TODO(author): the GitHub repo is PRIVATE until submission -- flip it to
-% public before uploading the PDF, or the URL in Sec. 3 will 404.
+% ============================ BLOCKERS ==============================
+% TODO(author) 1/2: the two lines below are still PLACEHOLDERS. Reviews are
+%   not blind, so these strings would be printed on the submitted PDF as-is.
+%   Fill in real name(s) and affiliation, matching the online form's order.
+%   Use \twoauthors{...}{...}{...}{...} for two affiliations.
+% TODO(author) 2/2: the GitHub repo is PRIVATE. Flip it to public before
+%   uploading the PDF, or the URL in Sec. 3 will 404 for reviewers.
+% ====================================================================
 \name{TODO: Author Name(s)\thanks{TODO: funding acknowledgement, if any.}}
 \address{TODO: Affiliation, City, Country}
 
