@@ -240,6 +240,9 @@ unit of analysis (`n`=9).
 | vs. Haar-prior ablation (identical circuit) | **+5.4** points, 9/9 subjects |
 | vs. tuned classical generators, operating point | **tie** — the prior does the work, and we say so |
 | class-agnostic prior, 306 params vs 198 / 332 | **+8.5** / **+5.3** TSTR points |
+| prior transferred from other subjects | **+7.2** TSTR over that prior alone, 9/9 |
+| ...the same, vs size-matched classical FM | **+3.5** accuracy (9/9), **+4.4** TSTR (8/9) |
+| ...but classical FM wins C2ST / LSD there | classical better in **8/9** and **9/9** — see below |
 | circuit depth `L` ∈ {2,4,6,8} | **flat**; 2 layers beat an 8-layer QuDDPM at 17× lower cost |
 | finite shots | 1024 shots indistinguishable from exact readout |
 
@@ -259,6 +262,42 @@ tuned classical FM at <i>both</i> parameter budgets that bracket its 306
 (198 and 332). Classical catches up at about twice the size.</td>
 </tr>
 </table>
+
+### The transferred-prior experiment
+
+The α sweep above degrades the prior with a synthetic knob. The real
+version: build the class prior from the **other eight subjects'** trials,
+pushed through the target subject's own encoder. That prior is genuinely
+misspecified — displaced by 1.3× the target's own between-class distance —
+and it is what you would actually have for a new subject with 25 labelled
+trials.
+
+| | TSTR | accuracy | C2ST | LSD |
+|---|---|---|---|---|
+| the subject's own prior | .411 | .406 | .799 | 1.43 |
+| transferred prior alone | .299 | .365 | .921 | 2.59 |
+| + classical FM (332 params) | .327 | .360 | **.762** | **1.67** |
+| + CQFM (306 params) | **.370** | **.396** | .851 | 2.24 |
+
+CQFM recovers most of what the transfer costs: downstream accuracy lands
+within **1.1 points** of having the subject's own prior, and that gap is not
+significant (`p`=.098). Against the size-matched classical field it gains
++3.5 accuracy points (9/9 subjects) and +4.4 TSTR (8/9).
+
+**But classical FM wins C2ST and LSD, in 8/9 and 9/9 subjects.** That is not
+noise, and it needs an explanation rather than a footnote. Measuring class
+separation scaled by within-class spread:
+
+| | real | transferred prior | + classical FM | + CQFM |
+|---|---|---|---|---|
+| class separation ratio | 2.95 | 1.37 | 1.62 | **2.22** |
+
+The classical field barely touches the class structure (1.37 → 1.62) — it
+polishes the *marginal* appearance of the samples, which is exactly what
+C2ST and LSD reward. CQFM pulls the classes apart (1.37 → 2.22, higher in
+**9/9** subjects, `p`=.004), which costs some marginal fidelity and buys the
+downstream accuracy. Reproduce with `run_crosssubj.py` then
+`xs_class_separation.py`.
 
 ## Scope — what this repo does *not* claim
 
