@@ -49,21 +49,20 @@ physiological signal classification. Existing quantum generative
 models for classical signals, such as quantum GANs and quantum
 denoising diffusion, start their transport from uninformative noise
 and therefore ignore class structure that is already available. We
-propose Conditional Quantum Flow Matching (CQFM), a conditional
-quantum generative model in which a single variational circuit with
-measured ancillas, conditioned on both flow time and class label,
-transports a compact class-conditional prior toward the target-class
-distribution. This uses the ability of quantum flow matching (QFM) to
+propose Conditional Quantum Flow Matching (CQFM). A single variational
+circuit with measured ancillas, conditioned on both flow time and
+class label, transports a compact class-conditional prior toward the
+target-class distribution. This uses the ability of quantum flow matching (QFM) to
 interpolate between two \emph{arbitrary} density matrices. Training
 combines a differentiable branch-averaged fidelity loss for the
 measurement layers with optimal-transport pairing of interpolants,
 and the real-amplitude circuit is designed together with a
 nonnegative spectral-magnitude embedding, so that generated states
 can be read out from computational-basis samples without tomography.
-To our knowledge CQFM is the first \emph{conditional} quantum
-flow-matching model---QFM as published carries one source ensemble to
-one target, with no mechanism for class conditioning---and the first
-quantum generative augmentation method for EEG. On BCI Competition IV-2a with few
+QFM as published is unconditional: one trained circuit carries one
+source ensemble to one target. To our knowledge CQFM is the first
+\emph{conditional} quantum flow-matching model, and the first quantum
+generative augmentation method for EEG. On BCI Competition IV-2a with few
 labels, CQFM improves downstream classification over no augmentation
 ($+2.5$ points, 9/9 subjects) and over the official noise-initialized
 QuDDPM baseline ($+5.1$ points, 9/9), and performs on par with tuned
@@ -238,9 +237,9 @@ Fig.~\ref{fig:method}c); and \emph{classical
 conditional generators in the identical feature space}: a
 class-conditional Ledoit-Wolf Gaussian, a conditional VAE, and
 classical conditional flow matching \cite{lipman2023flow,
-tong2024improving} with an MLP velocity field at two budgets---332
-and 33k parameters---trained with the same prior, OT pairing, steps,
-and 10-step Euler sampling. Integer hidden widths cannot hit 306
+tong2024improving} with an MLP velocity field at two budgets
+(332 and 33k parameters), trained with the same prior, OT pairing,
+steps, and 10-step Euler sampling. Integer hidden widths cannot hit 306
 exactly (width 1 gives 198, width 2 gives 332), so the $\alpha$ study
 below brackets CQFM from both sides. Metrics: augmented
 downstream accuracy of an MLP (real $N$ + 800 synthetic), C2ST
@@ -386,8 +385,8 @@ and 8/9, $p{\le}.008$) but \emph{loses} on distribution match (C2ST
 $+0.090$, LSD $+0.57$, both $p{\le}.008$). Class geometry explains both:
 scaled by within-class spread, class separation is 2.95 in real data,
 1.37 in the transferred prior, 1.62 after classical FM and 2.22 after
-CQFM (9/9 subjects, $p{=}.004$)---the classical field polishes marginal
-appearance while leaving the classes nearly as collapsed as it found
+CQFM (9/9 subjects, $p{=}.004$). The classical field polishes marginal
+appearance and leaves the classes nearly as collapsed as it found
 them.
 
 \section{Limitations and outlook}
