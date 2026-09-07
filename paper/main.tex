@@ -18,7 +18,7 @@
 \usepackage{tikz,pgfplots}
 \pgfplotsset{compat=1.16}
 \usetikzlibrary{positioning,arrows.meta,shapes.geometric,decorations.pathmorphing,calc,fit,backgrounds}
-% Okabe–Ito (CVD-safe) series colors, consistent across all figures
+% Okabe???Ito (CVD-safe) series colors, consistent across all figures
 \definecolor{ccqfm}{HTML}{0072B2}
 \definecolor{cprior}{HTML}{009E73}
 \definecolor{chaar}{HTML}{E69F00}
@@ -37,8 +37,10 @@
 % TODO(author) 2/2: the GitHub repo is PRIVATE. Flip it to public before
 %   uploading the PDF, or the URL in Sec. 3 will 404 for reviewers.
 % ====================================================================
-\name{TODO: Author Name(s)\thanks{TODO: funding acknowledgement, if any.}}
-\address{TODO: Affiliation, City, Country}
+\name{Chi-Sheng Chen$^{1}$, Samuel Yen-Chi Chen$^{2}$}
+\address{$^{1}$Harvard Medical School \& Beth Israel Deaconess Medical Center, Boston, MA, USA\\
+         $^{2}$Brookhaven National Laboratory, Upton, NY, USA\\
+         \texttt{m50816m50816@gmail.com}, \texttt{ycchen1989@ieee.org}}
 
 \begin{document}
 \maketitle
@@ -165,12 +167,11 @@ spectrum $v = [\,|F_1|_{m_1},\dots,|F_4|_{m_4}\,] \in
 amplitude-encoded state $|\psi(v)\rangle = \sum_j v_j |j\rangle$ on
 $n{=}6$ qubits. This is \emph{feature-space} augmentation: the
 magnitude encoding cannot be inverted back to raw EEG, and all
-downstream evaluation takes place in the same space. Two design
-choices are worth noting. First, discarding phase doubled downstream
-accuracy compared with complex spectra (0.389 vs.~0.258 across nine
-subjects); single-trial spectral phase carries mostly noise here.
-Second, keeping amplitudes close to nonnegative removes the need for
-tomography at readout. The real-orthogonal transport does not
+downstream evaluation takes place in the same space. Two design choices matter.
+Discarding phase doubled downstream accuracy over complex spectra
+(0.389 vs.~0.258 across nine subjects): single-trial spectral phase is
+mostly noise here. And keeping amplitudes near-nonnegative removes the
+need for tomography at readout. The real-orthogonal transport does not
 preserve nonnegativity exactly, but because it starts near identity
 from nonnegative inputs, the negative-amplitude probability mass
 stays below $0.2\%$ in our measurements, and the $v_j = \sqrt{p_j}$
@@ -200,12 +201,11 @@ $\theta_{l,q} + w_{l,q}\,t + e_{c,l,q}$, so the flow time $t$ and
 class label $c$ enter a \emph{single} shared circuit: 306 parameters
 in total, namely 42 base angles $\theta$, 42 time weights $w$, 168
 class embeddings $e$ (4 classes), 42 entangler angles, and 12
-outcome-conditioned corrections. Two failed variants motivated this
-design. A fixed CNOT
-ring is a basis permutation and destroys the near-identity
-initialization that small-step flows need. A unitary-only transport
-preserves pairwise overlaps and, in our experiments, could not
-reshape the ensemble at all (MMD unchanged after training).
+outcome-conditioned corrections. Two failed variants motivated this design:
+a fixed CNOT ring is a basis permutation and destroys the
+near-identity initialization small-step flows need, and a unitary-only
+transport preserves pairwise overlaps, so it could not reshape the
+ensemble at all (MMD unchanged after training).
 
 Training samples a class $c$, a prior point $x_0$, a data point
 $x_1$, and a step $k$; the circuit at $t = k/T$ is trained to map the
@@ -248,13 +248,11 @@ below brackets CQFM from both sides. Metrics: augmented
 downstream accuracy of an MLP (real $N$ + 800 synthetic), C2ST
 \cite{lopezpaz2017c2st} real-vs-generated discriminability
 (logistic-regression 5-fold CV; 0.5 = indistinguishable), and
-class-mean log-spectral distance (LSD, dB). Statistics: paired
-Wilcoxon with \emph{subjects} as the unit of analysis ($n{=}9$,
-seed- and budget-averaged; the finest-grained per-configuration
-analyses agree in direction throughout). All circuits are simulated
-exactly (PennyLane 0.38, \texttt{default.qubit} statevector, PyTorch
-autograd, 24-core CPU); subsampling seeds are $0$--$4$ and shared
-across all methods. Code, configurations, and all summary results
+class-mean log-spectral distance (LSD, dB). Statistics: paired Wilcoxon
+with \emph{subjects} as the unit ($n{=}9$, seed- and budget-averaged;
+per-configuration analyses agree in direction). Circuits are simulated
+exactly (PennyLane 0.38 statevector, PyTorch autograd, CPU); seeds
+$0$--$4$ are shared across methods. Code, configurations, and all summary results
 are at \url{https://github.com/ChiShengChen/cqfm-icassp2027}.
 
 \begin{table}[t]
@@ -323,12 +321,11 @@ similarly at the operating point.
 \centering
 \includegraphics[width=\textwidth]{fig_samples}
 \caption{What the models generate ($N{=}25$, subject S9---the median
-subject by CQFM accuracy---seed 0). Top: class-mean spectra; a model
-reproduces class structure if its four curves separate as the real
-ones do. Bottom: 15 generated samples of class 1 (colour) over 15
-real ones (grey). Every informative-prior model reproduces the CSP
-envelope and its class structure; noise-initialized QuDDPM produces
-flat spectra---a C2ST of 0.98.}
+subject by CQFM accuracy---seed 0). Top: class-mean spectra, where
+four separated curves mean class structure is reproduced. Bottom: 15
+generated samples of class 1 (colour) over 15 real ones (grey). Every
+informative-prior model reproduces the CSP envelope and its class
+structure; noise-initialized QuDDPM produces flat spectra.}
 \label{fig:samples}
 \end{figure*}
 
@@ -337,9 +334,8 @@ flat spectra---a C2ST of 0.98.}
 C2ST and LSD flat, and a \emph{2-layer} CQFM still dominates an
 \emph{8-layer} QuDDPM (C2ST $-0.179$, 9/9 subjects, $p{=}.004$;
 per-configuration $p{=}1.5\times10^{-8}$) at $17\times$ lower training cost
-(57\,s vs.~981\,s). In this regime, generation quality depends on
-where the transport starts rather than on circuit capacity; once the
-prior is informative, shallow circuits are enough.
+(57\,s vs.~981\,s). Generation quality depends on where the transport starts
+rather than on circuit capacity.
 
 \textbf{Finite shots.} Reading amplitudes from computational-basis
 samples at $N{=}25$, 1024 shots are indistinguishable from exact
@@ -396,25 +392,23 @@ them.
 At $6{+}1$ qubits the model can be simulated classically: each step
 is a stochastic mixture of two $64\times64$ orthogonal maps. We therefore claim
 no quantum computational advantage; the contribution is the model
-design and the parameter-efficiency evidence above. Results are
-simulation-based: training uses exact branch probabilities, and the
-noise analysis covers shots and readout depolarization but not
-gate-level noise, while barren plateaus at larger scale
-\cite{mcclean2018barren} remain to be characterized. Downstream
-accuracies live in the 64-dim feature space, well below full
-raw-signal pipelines, and we evaluate one EEG benchmark. Extending to
+design and the parameter-efficiency evidence above. Results are simulation-based: training uses exact branch
+probabilities, and the noise analysis covers shots and readout
+depolarization but not gate-level noise, while barren plateaus at
+larger scale \cite{mcclean2018barren} remain open. Accuracies live in
+the 64-dim feature space, well below raw-signal pipelines, and we
+evaluate one EEG benchmark. Extending to
 ECG, where quantum GAN and diffusion models already exist
 \cite{qcganecg2023,hqdcgan2024,kritopoulos2026quantum}, and to
 raw-signal generation are natural next steps.
 
 \section{Conclusion}
 CQFM adds class conditioning to quantum flow matching and uses its
-main freedom, the free choice of source ensemble, for data-scarce
-augmentation: one shared circuit, conditioned on flow time and class,
-transports a class-conditional prior instead of noise. On BCI IV-2a it
-beats noise-initialized quantum diffusion by a uniformly significant
-margin at a fraction of the depth, and survives a prior transferred
-from other subjects.
+main freedom, the free choice of source ensemble: one shared circuit,
+conditioned on flow time and class, transports a class-conditional
+prior instead of noise. On BCI IV-2a it beats noise-initialized
+quantum diffusion by a uniformly significant margin at a fraction of
+the depth, and survives a transferred prior.
 
 \vfill\pagebreak
 
