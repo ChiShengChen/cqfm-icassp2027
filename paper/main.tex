@@ -63,17 +63,18 @@ nonnegative spectral-magnitude embedding, so that generated states
 can be read out from computational-basis samples without tomography.
 QFM as published is unconditional: one trained circuit carries one
 source ensemble to one target. To our knowledge CQFM is the first
-\emph{conditional} quantum flow-matching model, and the first quantum
-generative augmentation method for EEG. On BCI Competition IV-2a with few
-labels, CQFM improves downstream classification over no augmentation
-($+2.5$ points, 9/9 subjects) and over the official noise-initialized
-QuDDPM baseline ($+5.1$ points, 9/9), and performs on par with tuned
-classical conditional generators at the operating point. When the
-prior carries no class information, CQFM (306 parameters) beats tuned
-classical flow matching at both budgets bracketing it ($+8.5$ and
-$+5.3$ TSTR points at 198 and 332). With a prior transferred from
-other subjects it recovers to within $1.1$ accuracy points of the
-subject's own. Depth does not help: a 2-layer CQFM outperforms an
+\emph{conditional} quantum flow-matching model, and the first EEG
+augmentation method built on a parameterized quantum circuit. On BCI Competition IV-2a, starting
+from an informative prior rather than noise is worth $+5.1$ accuracy
+points over the official QuDDPM (9/9 subjects) and $+2.5$ over no
+augmentation. But at that operating point a class-conditional Gaussian
+matches CQFM: the prior, not the transport, does the work. The
+transport earns its keep where the prior fails. Stripped of class
+information it reaches TSTR .346 against .241 for the prior alone,
+beating tuned classical flow matching at both budgets bracketing its
+306 parameters ($+8.5$ and $+5.3$ at 198 and 332); with a transferred
+prior it regains $+7.2$ TSTR points (9/9), within $1.1$ accuracy
+points of the subject's own. Depth does not help: 2 layers beat an
 8-layer QuDDPM at $17\times$ lower cost, down to 1024 shots.
 \end{abstract}
 
@@ -96,8 +97,10 @@ financial time series \cite{qdiffusionts2026} and images
 \cite{chen2026qrldiff}. All of these start
 their transport from uninformative noise, the quantum analogue of
 starting a flow at a standard Gaussian. Quantum machine learning has
-reached EEG, but only discriminatively: encoding and representation
-learning \cite{chen2024qeegnet,chen2025qcl}, not generation.
+reached EEG for encoding and representation learning
+\cite{chen2024qeegnet,chen2025qcl}, and quantum-\emph{inspired} GANs
+have synthesized EEG for privacy \cite{qdpgan2026}, but not, to our
+knowledge, an EEG generator on a parameterized quantum circuit.
 
 Quantum flow matching (QFM) \cite{cui2025qfm} extends classical flow
 matching \cite{lipman2023flow} to quantum ensembles: a circuit of
@@ -124,8 +127,8 @@ step of every class. Its measurement layers are trained end-to-end
 with a differentiable branch-averaged fidelity loss and
 minibatch-OT-paired interpolants. To our knowledge this is the first
 \emph{conditional} quantum flow-matching model, the first applied to
-classical signals, and the first quantum generative augmentation
-method for EEG. (ii)~\emph{Encoding
+classical signals, and the first EEG augmentation method built on a
+parameterized quantum circuit. (ii)~\emph{Encoding
 design} (Sec.~\ref{ssec:encoding}). A real-orthogonal ansatz is
 paired with a nonnegative spectral-magnitude amplitude embedding and
 class-discriminative bin selection, so generated states can be read
@@ -143,13 +146,13 @@ measurement shots.
 \centering
 \input{fig_method}
 \caption{CQFM. (a)~Encoding: CSP components, the $K$ most
-class-discriminative rFFT bins each, their magnitudes forming a
-nonnegative 64-dim amplitude vector. (b)~One flow step on six system
-qubits and an ancilla: $L$ layers of $R_y$ and ring-$CR_y$ (ring closed
-by $a\!\to\!q_1$; $\vdots$ = elided couplings), then the ancilla is
-measured and $r$ selects an $R_y$ correction, making the step a
-channel. (c)~QuDDPM instead starts at a Haar state with a fresh angle
-set per step and per class ($3360$).}
+class-discriminative rFFT bins each, magnitudes forming a nonnegative
+64-dim vector. (b)~One flow step on six system qubits and an ancilla:
+$L$ layers of $R_y$ and ring-$CR_y$ (ring closed by $a\!\to\!q_1$;
+$\vdots$ = elided couplings), then the ancilla is measured and $r$
+selects an $R_y$ correction, making the step a channel. (c)~QuDDPM
+starts at a Haar state with a fresh angle set per step and class
+($3360$).}
 \label{fig:method}
 \end{figure}
 
@@ -168,9 +171,9 @@ amplitude-encoded state $|\psi(v)\rangle = \sum_j v_j |j\rangle$ on
 $n{=}6$ qubits. This is \emph{feature-space} augmentation: the
 magnitude encoding cannot be inverted back to raw EEG, and all
 downstream evaluation takes place in the same space. Two design choices matter.
-Discarding phase doubled downstream accuracy over complex spectra
-(0.389 vs.~0.258 across nine subjects): single-trial spectral phase is
-mostly noise here. And keeping amplitudes near-nonnegative removes the
+Complex spectra did not learn at all (0.258 across nine
+subjects, against 0.25 chance); discarding phase reaches 0.389, so
+single-trial spectral phase is mostly noise here. And keeping amplitudes near-nonnegative removes the
 need for tomography at readout. The real-orthogonal transport does not
 preserve nonnegativity exactly, but because it starts near identity
 from nonnegative inputs, the negative-amplitude probability mass
@@ -303,9 +306,8 @@ depth ($N{=}25$, 9 subjects $\times$ 3 seeds).}
 \textbf{Augmentation helps, and the prior decides by how much
 (Table~\ref{tab:main}, Fig.~\ref{fig:results}a).} CQFM improves over
 no augmentation by $+2.5$ points on average, on 9/9 subjects
-(subject-level $p{=}.004$; per-configuration
-$p{=}1.2\times10^{-19}$), and the improvement is significant at every
-$N$. The gap to noise initialization is large: $+5.1$ points over the
+($p{=}.004$, the floor for
+$n{=}9$), and the improvement holds at every $N$. The gap to noise initialization is large: $+5.1$ points over the
 official QuDDPM and $+5.4$ over the Haar-prior ablation (each 9/9,
 $p{=}.004$). The ablation isolates the prior as the cause, since
 circuit, budget, and training are identical. Fidelity metrics show
@@ -332,8 +334,8 @@ structure; noise-initialized QuDDPM produces flat spectra.}
 \textbf{Depth does not compensate for the prior (Fig.~\ref{fig:results}b).} Sweeping $L \in
 \{2,4,6,8\}$ (9 subjects, $N{=}25$, 3 seeds) leaves every method's
 C2ST and LSD flat, and a \emph{2-layer} CQFM still dominates an
-\emph{8-layer} QuDDPM (C2ST $-0.179$, 9/9 subjects, $p{=}.004$;
-per-configuration $p{=}1.5\times10^{-8}$) at $17\times$ lower training cost
+\emph{8-layer} QuDDPM (C2ST $-0.179$, 9/9 subjects, $p{=}.004$) at
+$17\times$ lower training cost
 (57\,s vs.~981\,s). Generation quality depends on where the transport starts
 rather than on circuit capacity.
 
@@ -397,9 +399,8 @@ probabilities, and the noise analysis covers shots and readout
 depolarization but not gate-level noise, while barren plateaus at
 larger scale \cite{mcclean2018barren} remain open. Accuracies live in
 the 64-dim feature space, well below raw-signal pipelines, and we
-evaluate one EEG benchmark. Extending to
-ECG, where quantum GAN and diffusion models already exist
-\cite{qcganecg2023,hqdcgan2024,kritopoulos2026quantum}, and to
+evaluate one EEG benchmark. Extending to ECG
+\cite{qcganecg2023,hqdcgan2024,kritopoulos2026quantum} and to
 raw-signal generation are natural next steps.
 
 \section{Conclusion}
