@@ -47,35 +47,20 @@
 
 \begin{abstract}
 Generative augmentation is a standard remedy for label scarcity in
-physiological signal classification. Existing quantum generative
-models for classical signals, such as quantum GANs and quantum
-denoising diffusion, start their transport from uninformative noise
-and therefore ignore class structure that is already available. We
-propose Conditional Quantum Flow Matching (CQFM). A single variational
-circuit with measured ancillas, conditioned on both flow time and
-class label, transports a compact class-conditional prior toward the
-target-class distribution. This uses the ability of quantum flow matching (QFM) to
-interpolate between two \emph{arbitrary} density matrices. Training
-combines a differentiable branch-averaged fidelity loss for the
-measurement layers with optimal-transport pairing of interpolants,
-and the real-amplitude circuit is designed together with a
-nonnegative spectral-magnitude embedding, so that generated states
-can be read out from computational-basis samples without tomography.
-QFM as published is unconditional: one trained circuit carries one
-source ensemble to one target. To our knowledge CQFM is the first
-\emph{conditional} quantum flow-matching model, and the first EEG
-augmentation method built on a parameterized quantum circuit. On BCI Competition IV-2a, starting
-from an informative prior rather than noise is worth $+5.1$ accuracy
-points over the official QuDDPM (9/9 subjects) and $+2.5$ over no
-augmentation. But at that operating point a class-conditional Gaussian
-matches CQFM: the prior, not the transport, does the work. The
-transport earns its keep where the prior fails. Stripped of class
-information it reaches TSTR .346 against .241 for the prior alone,
-beating tuned classical flow matching at both budgets bracketing its
-306 parameters ($+8.5$ and $+5.3$ at 198 and 332); with a transferred
-prior it regains $+7.2$ TSTR points (9/9), within $1.1$ accuracy
-points of the subject's own. Depth does not help: 2 layers beat an
-8-layer QuDDPM at $17\times$ lower cost, down to 1024 shots.
+physiological signal classification, but existing quantum generative
+models start from uninformative noise, ignoring class structure that
+is already available. We propose Conditional Quantum
+Flow Matching (CQFM): a single 306-parameter circuit with measured
+ancillas, conditioned on both flow time and class label, transports a
+compact class-conditional prior toward the target distribution.
+Quantum flow matching as published is unconditional, so this is to
+our knowledge the first conditional one, and the first EEG
+augmentation on a parameterized quantum circuit. A nonnegative
+spectral embedding removes the need for tomography at readout. On BCI Competition IV-2a, starting from a prior rather
+than noise is worth $+5.1$ accuracy points over QuDDPM (9/9 subjects),
+though at that operating point a class-conditional Gaussian matches
+CQFM. Where the prior fails the transport earns its keep: given one
+transferred from other subjects it regains $+7.2$ TSTR points (9/9).
 \end{abstract}
 
 \begin{keywords}
