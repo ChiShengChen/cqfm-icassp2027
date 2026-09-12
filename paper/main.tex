@@ -50,9 +50,9 @@ Generative augmentation is a standard remedy for label scarcity in
 physiological signal classification, but existing quantum generative
 models start from uninformative noise, ignoring class structure that
 is already available. We propose Conditional Quantum
-Flow Matching (CQFM): a single 306-parameter circuit with measured
-ancillas, conditioned on both flow time and class label, transports a
-compact class-conditional prior toward the target distribution.
+Flow Matching (CQFM): a single 306-parameter circuit, conditioned on
+both flow time and class label, transports a compact class-conditional
+prior toward the target distribution.
 Quantum flow matching as published is unconditional, so this is to
 our knowledge the first conditional one, and the first EEG
 augmentation on a parameterized quantum circuit. A nonnegative
@@ -108,12 +108,13 @@ a single conditioned circuit to learn only the remaining transport.
 mechanism: one trained circuit carries one ensemble to one target.
 CQFM folds the flow time and the class label into the same rotation
 angles, so a single 306-parameter circuit realizes every transport
-step of every class. Its measurement layers are trained end-to-end
-with a differentiable branch-averaged fidelity loss and
-minibatch-OT-paired interpolants. To our knowledge this is the first
-\emph{conditional} quantum flow-matching model, the first applied to
-classical signals, and the first EEG augmentation method built on a
-parameterized quantum circuit. (ii)~\emph{Encoding
+step of every class, trained end-to-end with a differentiable
+branch-averaged fidelity loss on minibatch-OT-paired interpolants. To
+our knowledge this is the first \emph{conditional} quantum
+flow-matching model, the first applied to classical signals, and the
+first EEG augmentation method built on a parameterized quantum
+circuit. An ablation locates the gain in the conditional orthogonal
+parameterization rather than in the quantum channel. (ii)~\emph{Encoding
 design} (Sec.~\ref{ssec:encoding}). A real-orthogonal ansatz is
 paired with a nonnegative spectral-magnitude amplitude embedding and
 class-discriminative bin selection, so generated states can be read
@@ -189,11 +190,10 @@ $\theta_{l,q} + w_{l,q}\,t + e_{c,l,q}$, so the flow time $t$ and
 class label $c$ enter a \emph{single} shared circuit: 306 parameters
 in total, namely 42 base angles $\theta$, 42 time weights $w$, 168
 class embeddings $e$ (4 classes), 42 entangler angles, and 12
-outcome-conditioned corrections. Two failed variants motivated this design:
-a fixed CNOT ring is a basis permutation and destroys the
-near-identity initialization small-step flows need, and a unitary-only
-transport preserves pairwise overlaps, so it could not reshape the
-ensemble at all (MMD unchanged after training).
+outcome-conditioned corrections. A fixed CNOT ring was tried and
+discarded: it is a basis permutation and destroys the near-identity
+initialization small-step flows need. The measured ancilla, by
+contrast, turns out not to be load-bearing (Sec.~\ref{sec:exp}).
 
 Training samples a class $c$, a prior point $x_0$, a data point
 $x_1$, and a step $k$; the circuit at $t = k/T$ is trained to map the
@@ -349,20 +349,19 @@ shrinkage parameter $\alpha$ ($\mu_c(\alpha) = (1{-}\alpha)\mu_c +
 label information, so any class structure must come from the
 generator. Every conditional model starts from that same prior, and
 the classical field is swept over eight sizes (198--33k) with the best
-of four settings each (Fig.~\ref{fig:prior}b). Prior-only
-generation drops to chance TSTR (.241). CQFM, with 306 parameters,
-recovers .346 and beats tuned classical FM at \emph{both} budgets
-that bracket it: .261 at 198 parameters ($+8.5$ points, 9/9 subjects,
-$p{=}.004$) and .293 at 332 ($+5.3$ points, 8/9, $p{=}.008$).
+of four settings each (Fig.~\ref{fig:prior}b). Prior-only generation drops to chance TSTR (.241); CQFM recovers
+.346, beating tuned classical FM at \emph{both} budgets bracketing its
+306 parameters, .261 at 198 ($+8.5$, 9/9, $p{=}.004$) and .293 at 332
+($+5.3$, 8/9, $p{=}.008$).
 Classical FM catches up at about twice the size (.355 at
 600) and plateaus at .37--.38, above CQFM's .346 but significant at
 only one of eight budgets ($p{=}.04$), none after correction.
 
-\textbf{Transferred priors: the misspecified case in practice.} The
-$\alpha$ knob is synthetic; in practice a misspecified prior comes from
-\emph{other} subjects. Pushing the other eight subjects' trials through
-the target's encoder and fitting the class Gaussian there displaces it
-by $1.3\times$ the target's between-class distance on average.
+\textbf{Transferred priors: the misspecified case in practice.} The $\alpha$ knob is
+synthetic; in practice a misspecified prior comes from \emph{other}
+subjects. Pushing their trials through the target's encoder and
+fitting the class Gaussian there displaces the prior by $1.3\times$ the
+target's between-class distance on average.
 Alone it drops TSTR from .411 to .299; CQFM recovers .370 ($+7.2$
 points, 9/9, $p{=}.004$), landing within $1.1$ accuracy points of the
 target's own prior ($p{=}.098$, n.s.). Against the size-matched
@@ -374,6 +373,22 @@ scaled by within-class spread, class separation is 2.95 in real data,
 CQFM (9/9 subjects, $p{=}.004$). The classical field polishes marginal
 appearance and leaves the classes nearly as collapsed as it found
 them.
+
+\textbf{What the quantum channel contributes: nothing measurable.}
+CQFM's advantage over an MLP velocity field could come from the
+measured-ancilla channel or from its orthogonal near-identity
+parameterization. We delete the ancilla and its measurement, changing
+nothing else: a class-conditional orthogonal flow, 252 parameters at
+$L{=}6$ and 336 at $L{=}8$, bracketing CQFM's 306. It matches CQFM on
+all four metrics in both regimes and at both depths: TSTR .338 and
+.343 against .346 at $\alpha{=}1$, and .369 against .370 with a
+transferred prior, every comparison within noise (4--6 of 9 subjects,
+$p{\ge}.13$). The measurement layer therefore buys nothing here. What
+does pay is the parameterization: the same ablated flow, with fewer
+parameters than CQFM, still beats the tuned MLP field by $+7.7$ TSTR
+points at 198 (9/9, $p{=}.004$) and $+4.5$ at 332 (7/9, $p{=}.020$).
+The gain is an inductive bias that happens to be expressible as a
+quantum circuit, not an effect of measurement.
 
 \section{Limitations and outlook}
 At $6{+}1$ qubits the model can be simulated classically: each step
@@ -394,7 +409,9 @@ main freedom, the free choice of source ensemble: one shared circuit,
 conditioned on flow time and class, transports a class-conditional
 prior instead of noise. On BCI IV-2a it beats noise-initialized
 quantum diffusion by a uniformly significant margin at a fraction of
-the depth, and survives a transferred prior.
+the depth, and survives a prior transferred from other subjects. What
+carries that is the conditional orthogonal parameterization: ablating
+the measured ancilla costs nothing measurable.
 
 \vfill\pagebreak
 

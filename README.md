@@ -222,8 +222,11 @@ above, and see the TSTR numbers in the table below.
   fidelity starts at ~0.02 instead of ~0.99 and training never recovers.
 - **A unitary-only transport** preserves pairwise overlaps, so it provably
   cannot contract a spread ensemble into the narrow cone where real spectra
-  live. Empirically the MMD was unchanged after training. This is why the
-  ancilla measurement layer is not optional.
+  live, and the MMD was unchanged after training. We originally read this as
+  showing the ancilla measurement is essential. **It is not** — see the
+  ablation below, which deletes the measurement and loses nothing. What the
+  CNOT result above shows is real; what this one shows is narrower than we
+  first claimed.
 
 </details>
 
@@ -298,6 +301,51 @@ C2ST and LSD reward. CQFM pulls the classes apart (1.37 → 2.22, higher in
 **9/9** subjects, `p`=.004), which costs some marginal fidelity and buys the
 downstream accuracy. Reproduce with `run_crosssubj.py` then
 `xs_class_separation.py`.
+
+### The measured ancilla does nothing measurable
+
+CQFM is a real-orthogonal circuit with a measured ancilla. Its edge over an
+MLP velocity field could come from the **channel** (the genuinely quantum
+part) or from the **parameterization** (`R_y` + ring-`CR_y`, near-identity
+init, shared `θ + w·t + e_c` angles). Those are different claims, so we
+tested them apart.
+
+`run_ortho.py` deletes the ancilla and its measurement and changes nothing
+else, leaving a class-conditional orthogonal flow. 135 configurations, 9
+subjects × 5 seeds:
+
+| α=1 (class-agnostic prior) | params | TSTR |
+|---|---|---|
+| prior only, no transport | — | .241 |
+| classical MLP flow | 198 | .261 |
+| classical MLP flow | 332 | .293 |
+| **ablated flow, no measurement** | **252** | **.338** |
+| **ablated flow, no measurement** | **336** | **.343** |
+| CQFM, with the channel | 306 | .346 |
+
+| transferred prior | params | TSTR |
+|---|---|---|
+| prior only | — | .299 |
+| classical MLP flow | 332 | .327 |
+| **ablated flow, no measurement** | **252** | **.369** |
+| CQFM | 306 | .370 |
+
+**The measurement buys nothing.** Every comparison against CQFM is within
+noise — all four metrics, both regimes, both depths, win rates 4–6 of 9,
+`p` ≥ .13 — and the ablated flow does it with *fewer* parameters (252 vs
+306). The ancilla plus its 12 outcome-conditioned angles cost 54 parameters
+for no measurable return.
+
+**The parameterization is what pays.** That same ablated flow still beats
+the tuned MLP field by **+7.7** TSTR at 198 params (9/9, `p`=.004) and
+**+4.5** at 332 (7/9, `p`=.020). So the gain is an inductive bias that
+happens to be expressible as a quantum circuit — not an effect of
+measurement, and not a quantum advantage.
+
+We ran this because a reader asked the right question: at 6+1 qubits CQFM
+is classically simulable, so "quantum vs classical" is really "orthogonal
+near-identity vs MLP". It was a fair question and the answer went against
+the framing we had.
 
 ## Scope — what this repo does *not* claim
 
