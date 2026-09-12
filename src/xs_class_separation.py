@@ -14,7 +14,8 @@ import os, sys, json, argparse
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-OUT = "/media/meow/Data_B/Quantum_data_aug/results/crosssubj_geom"
+import config
+OUT = str(config.RESULTS / "crosssubj_geom")
 N_SHOT, N_GEN, STEPS, T, N_COMP, KBINS = 25, 200, 1500, 10, 4, 16
 
 

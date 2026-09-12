@@ -32,7 +32,8 @@ import os, sys, json, time, argparse
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-OUT = "/media/meow/Data_B/Quantum_data_aug/results/ortho"
+import config
+OUT = str(config.RESULTS / "ortho")
 N_SHOT, N_GEN, STEPS, T, N_COMP, KBINS = 25, 200, 1500, 10, 4, 16
 VARIANTS = [("a1", 6), ("a1", 8), ("xs", 6)]
 
