@@ -1,6 +1,5 @@
-"""Decisive experiment: classical conditional generators in the same 64-dim
-space, same splits (saved npz), same metrics — the baseline all three
-simulated reviewers demanded.
+"""Classical baselines: conditional generators in the same 64-dim space,
+same splits (saved npz), same metrics as CQFM.
 
 Models:
   cgauss   class-conditional Gaussian, Ledoit-Wolf full covariance
