@@ -426,6 +426,7 @@ interrupted run resumes by re-issuing the same command.
 | classical FM sweep | `python run_cfm_sweep.py --workers 14` | Fig. 4b | ~45 min |
 | 198-param bracket | `python run_cfm_h1.py --workers 14` | Fig. 4b lower bracket | ~10 min |
 | MLP re-evaluation | `python reeval_mlp.py` | Table 1 accuracies | minutes |
+| other classifiers | `python reeval_classifiers.py` | shrinkage LDA / RBF-SVM / linear SVM / logistic regression on the same samples (review response) | minutes |
 | shots / readout noise | `python e5_shots.py` | §3 "Finite shots" | minutes |
 | transferred prior | `python run_crosssubj.py --workers 3` | §3 "Transferred priors" | ~2 h |
 | its class geometry | `python xs_class_separation.py --workers 3` | the 2.95 / 1.37 / 1.62 / 2.22 figures | ~40 min |
